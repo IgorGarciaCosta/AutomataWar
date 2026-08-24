@@ -55,18 +55,21 @@ namespace
             return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
                      EAWCommand::TurnRight, EAWCommand::TurnCannonLeft,
                      EAWCommand::TurnCannonRight, EAWCommand::ChargeShield},
-                    16, 8};
+                    16,
+                    8};
         case EAWDifficulty::Hard:
             return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
                      EAWCommand::TurnRight, EAWCommand::TurnCannonLeft,
                      EAWCommand::TurnCannonRight, EAWCommand::ChargeShield,
                      EAWCommand::Accelerate},
-                    32, 8};
+                    32,
+                    8};
         case EAWDifficulty::Easy:
         default:
             return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
                      EAWCommand::TurnRight},
-                    8, 2};
+                    8,
+                    2};
         }
     }
 
@@ -205,7 +208,7 @@ namespace
 
     /** Return AI effects at the final projected command step, or initial effects for an empty plan. */
     const FAWRobotEffects &GetFinalEffects(const Automata::Simulation &Simulation,
-                                          const Automata::SimConfig &Context)
+                                           const Automata::SimConfig &Context)
     {
         return Simulation.GetSnapshots().empty()
                    ? Context.initialEffects[1]

@@ -6,17 +6,17 @@ Automata War is a small 1v1 tank game made in C++ with Unreal Engine 5.5. Instea
 
 Each turn is an AP-budgeted queue built from nine commands. Movement follows the chassis, while firing follows the cannon's independent facing:
 
-| Command         |  AP | Effect                                                                  |
-| --------------- | --: | ----------------------------------------------------------------------- |
-| `MOVE`          |  10 | Move one cell forward. Walls, cover, and the other tank block movement. |
-| `FIRE`          |  20 | Fire along the cannon's facing. The first tank or obstacle is hit.      |
-| `TURN LEFT`     |   5 | Rotate the chassis and cannon 90 degrees counterclockwise.              |
-| `TURN RIGHT`    |   5 | Rotate the chassis and cannon 90 degrees clockwise.                     |
-| `TURN CANNON LEFT`  | 5 | Rotate only the cannon 90 degrees counterclockwise.                  |
-| `TURN CANNON RIGHT` | 5 | Rotate only the cannon 90 degrees clockwise.                        |
-| `WAIT`          |   0 | Hold position for one command step.                                     |
-| `CHARGE SHIELD` |  20 | Reduce the next incoming hit by 50%.                                    |
-| `ACCELERATE`    |  30 | Make the next move cross up to two cells.                               |
+| Command             |  AP | Effect                                                                  |
+| ------------------- | --: | ----------------------------------------------------------------------- |
+| `MOVE`              |  10 | Move one cell forward. Walls, cover, and the other tank block movement. |
+| `FIRE`              |  20 | Fire along the cannon's facing. The first tank or obstacle is hit.      |
+| `TURN LEFT`         |   5 | Rotate the chassis and cannon 90 degrees counterclockwise.              |
+| `TURN RIGHT`        |   5 | Rotate the chassis and cannon 90 degrees clockwise.                     |
+| `TURN CANNON LEFT`  |   5 | Rotate only the cannon 90 degrees counterclockwise.                     |
+| `TURN CANNON RIGHT` |   5 | Rotate only the cannon 90 degrees clockwise.                            |
+| `WAIT`              |   0 | Hold position for one command step.                                     |
+| `CHARGE SHIELD`     |  20 | Reduce the next incoming hit by 50%.                                    |
+| `ACCELERATE`        |  30 | Make the next move cross up to two cells.                               |
 
 Commands run once, in order, with exactly one tank acting per replay step. The round starter executes its entire queue without yielding; then the other tank executes its entire queue. After both turns finish, a player loses when their remaining AP is below the cheapest positive-cost command. If both players reach that state together, higher HP wins. Destroying a tank ends the match immediately.
 
