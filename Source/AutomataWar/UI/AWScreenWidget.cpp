@@ -21,6 +21,13 @@ namespace
         LoseByActionPoints,
         Draw
     };
+
+    /** Build difficulty copy from the same AP rule used to initialize matches. */
+    FText MakeDifficultyDetail(EAWDifficulty Difficulty, const TCHAR *AIProfile)
+    {
+        return FText::FromString(FString::Printf(
+            TEXT("%d AP // %s"), GetStartingActionPoints(Difficulty), AIProfile));
+    }
 }
 
 #define BIND_SCREEN_BUTTON(Name, Class, Handler)                        \
@@ -96,11 +103,11 @@ void UAWDifficultyScreen::NativeConstruct()
     if (UTextBlock *Subtitle = Cast<UTextBlock>(GetWidgetFromName(TEXT("SelectDifficultySubtitle"))))
         Subtitle->SetText(FText::FromString(TEXT("CHOOSE STARTING AP; SOLO ALSO SETS AI DEPTH.")));
     if (UTextBlock *EasyDetail = Cast<UTextBlock>(GetWidgetFromName(TEXT("DifficultyEasyDetail"))))
-        EasyDetail->SetText(FText::FromString(TEXT("150 AP // BASIC AI IN SOLO")));
+        EasyDetail->SetText(MakeDifficultyDetail(EAWDifficulty::Easy, TEXT("BASIC AI IN SOLO")));
     if (UTextBlock *NormalDetail = Cast<UTextBlock>(GetWidgetFromName(TEXT("DifficultyNormalDetail"))))
-        NormalDetail->SetText(FText::FromString(TEXT("100 AP // BALANCED AI IN SOLO")));
+        NormalDetail->SetText(MakeDifficultyDetail(EAWDifficulty::Normal, TEXT("BALANCED AI IN SOLO")));
     if (UTextBlock *HardDetail = Cast<UTextBlock>(GetWidgetFromName(TEXT("DifficultyHardDetail"))))
-        HardDetail->SetText(FText::FromString(TEXT("75 AP // DEEP AI IN SOLO")));
+        HardDetail->SetText(MakeDifficultyDetail(EAWDifficulty::Hard, TEXT("DEEP AI IN SOLO")));
     BIND_SCREEN_BUTTON("DifficultyEasyButton", UAWDifficultyScreen, OnEasy);
     BIND_SCREEN_BUTTON("DifficultyNormalButton", UAWDifficultyScreen, OnNormal);
     BIND_SCREEN_BUTTON("DifficultyHardButton", UAWDifficultyScreen, OnHard);

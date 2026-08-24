@@ -4,14 +4,16 @@ Automata War is a small 1v1 tank game made in C++ with Unreal Engine 5.5. Instea
 
 ## Commands
 
-Each turn is an AP-budgeted queue built from seven commands. Movement, firing, and turning are relative to the tank's current facing:
+Each turn is an AP-budgeted queue built from nine commands. Movement follows the chassis, while firing follows the cannon's independent facing:
 
 | Command         |  AP | Effect                                                                  |
 | --------------- | --: | ----------------------------------------------------------------------- |
 | `MOVE`          |  10 | Move one cell forward. Walls, cover, and the other tank block movement. |
-| `FIRE`          |  20 | Fire straight ahead. The first tank or obstacle in the line is hit.     |
-| `TURN LEFT`     |   5 | Rotate 90 degrees left from the tank's point of view.                   |
-| `TURN RIGHT`    |   5 | Rotate 90 degrees right from the tank's point of view.                  |
+| `FIRE`          |  20 | Fire along the cannon's facing. The first tank or obstacle is hit.      |
+| `TURN LEFT`     |   5 | Rotate the chassis and cannon 90 degrees counterclockwise.              |
+| `TURN RIGHT`    |   5 | Rotate the chassis and cannon 90 degrees clockwise.                     |
+| `TURN CANNON LEFT`  | 5 | Rotate only the cannon 90 degrees counterclockwise.                  |
+| `TURN CANNON RIGHT` | 5 | Rotate only the cannon 90 degrees clockwise.                        |
 | `WAIT`          |   0 | Hold position for one command step.                                     |
 | `CHARGE SHIELD` |  20 | Reduce the next incoming hit by 50%.                                    |
 | `ACCELERATE`    |  30 | Make the next move cross up to two cells.                               |
@@ -38,7 +40,7 @@ Both players use the same `WBP_AWProgrammingPanel` layout. It has:
 
 Commands are selected with buttons rather than typed as free-form text.
 
-Single player and Local Versus both select Easy, Normal, or Hard difficulty, then an 8×8, 16×16, or 32×32 procedural arena. Difficulty gives both combatants 150, 100, or 75 starting AP respectively; in single player it also selects the AI planning depth. The stateless `AutomataAI` planner generates slot 1's queue, and the server submits it through the same validation path as human players.
+Single player and Local Versus both select Easy, Normal, or Hard difficulty, then an 8×8, 16×16, or 32×32 procedural arena. Difficulty gives both combatants 750, 500, or 375 starting AP respectively; in single player it also selects the AI planning depth. The stateless `AutomataAI` planner generates slot 1's queue, and the server submits it through the same validation path as human players.
 
 ## Pickups
 
@@ -57,7 +59,7 @@ Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchRe
 
 A replay stores the two command arrays, round starter, canonical starting effects, a 64-bit seed, format version, ruleset hash, and CRC-32. It does not store snapshots, transforms, animation, or video. Playback simply simulates the command queues again.
 
-With the current limit of 256 commands per player, a replay is under 1 KiB. Replay format version 8 and its ruleset hash reject files whose turn, command, terminal-outcome, or persistent-effect rules are incompatible.
+With the current limit of 256 commands per player, a replay is under 1 KiB. Replay format version 9 and its ruleset hash reject files whose turn, command, terminal-outcome, or persistent-effect rules are incompatible.
 
 ## Architecture
 
@@ -72,7 +74,7 @@ flowchart LR
     Replay --> Sim
 ```
 
-- `Core/Sim`: Runs the seven commands and owns canonical integer state and pickup effects.
+- `Core/Sim`: Runs the nine commands and owns canonical integer state and pickup effects.
 - `Core/Replay`: Stores command bytes and handles step-by-step replay navigation.
 - `Core/AutomataDomainTypes`: Owns canonical command, effect, and terminal-reason types shared by simulation adapters.
 - `AI/`: Generates deterministic, AP-budgeted single-player command queues.

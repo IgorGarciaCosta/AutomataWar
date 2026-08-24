@@ -107,9 +107,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMatchDifficultyBudgets, "AutomataWar.Game.Matc
 /** Verify every setup preset maps to its intended symmetric AP budget. */
 bool FMatchDifficultyBudgets::RunTest(const FString &Parameters)
 {
-    TestEqual(TEXT("Easy starts at 150 AP"), GetStartingActionPoints(EAWDifficulty::Easy), 150);
-    TestEqual(TEXT("Normal preserves the 100 AP baseline"), GetStartingActionPoints(EAWDifficulty::Normal), 100);
-    TestEqual(TEXT("Hard starts at 75 AP"), GetStartingActionPoints(EAWDifficulty::Hard), 75);
+    TestEqual(TEXT("Easy starts at 150% AP"), GetStartingActionPoints(EAWDifficulty::Easy),
+              Automata::InitialActionPoints * 3 / 2);
+    TestEqual(TEXT("Normal preserves the baseline AP"), GetStartingActionPoints(EAWDifficulty::Normal),
+              Automata::InitialActionPoints);
+    TestEqual(TEXT("Hard starts at 75% AP"), GetStartingActionPoints(EAWDifficulty::Hard),
+              Automata::InitialActionPoints * 3 / 4);
     return true;
 }
 

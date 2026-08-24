@@ -1,5 +1,6 @@
 #include "AWAIPlanner.h"
 #include "AutomataWar/Core/Sim/AutomataSimulation.h"
+#include <tuple>
 
 namespace
 {
@@ -18,6 +19,15 @@ namespace
         int32 RemainingActionPoints = 0;
         int32 CommandCount = 0;
         uint64 TieBreak = 0;
+
+        /** Return the ordered tactical criteria with lower-is-better fields inverted. */
+        auto Rank() const
+        {
+            return std::make_tuple(
+                OutcomeRank, DamageDealt, PickupsCollected, ActionPointsCollected,
+                bHasLineOfFire, DistanceGain, bFacesProgress, bDefendedWhileThreatened,
+                -WastedActions, RemainingActionPoints, -CommandCount, TieBreak);
+        }
     };
 
     /** One AP-affordable command sequence retained by the bounded beam search. */
@@ -27,6 +37,38 @@ namespace
         int32 Cost = 0;
         FPlanScore Score;
     };
+
+    /** Difficulty-owned command vocabulary and bounded-search limits. */
+    struct FPlannerSettings
+    {
+        TArray<EAWCommand> AllowedCommands;
+        int32 MaxDepth = 8;
+        int32 BeamWidth = 2;
+    };
+
+    /** Return the tactical search policy associated with a match difficulty. */
+    FPlannerSettings GetPlannerSettings(EAWDifficulty Difficulty)
+    {
+        switch (Difficulty)
+        {
+        case EAWDifficulty::Normal:
+            return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
+                     EAWCommand::TurnRight, EAWCommand::TurnCannonLeft,
+                     EAWCommand::TurnCannonRight, EAWCommand::ChargeShield},
+                    16, 8};
+        case EAWDifficulty::Hard:
+            return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
+                     EAWCommand::TurnRight, EAWCommand::TurnCannonLeft,
+                     EAWCommand::TurnCannonRight, EAWCommand::ChargeShield,
+                     EAWCommand::Accelerate},
+                    32, 8};
+        case EAWDifficulty::Easy:
+        default:
+            return {{EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft,
+                     EAWCommand::TurnRight},
+                    8, 2};
+        }
+    }
 
     /** Reject incomplete snapshots rather than silently planning on a regenerated arena. */
     bool IsValidPlanningContext(const Automata::SimConfig &Config)
@@ -100,65 +142,34 @@ namespace
     /** Compare scores lexicographically from match outcome down to deterministic tie-break. */
     bool IsBetter(const FPlanScore &Left, const FPlanScore &Right)
     {
-        if (Left.OutcomeRank != Right.OutcomeRank)
-            return Left.OutcomeRank > Right.OutcomeRank;
-        if (Left.DamageDealt != Right.DamageDealt)
-            return Left.DamageDealt > Right.DamageDealt;
-        if (Left.PickupsCollected != Right.PickupsCollected)
-            return Left.PickupsCollected > Right.PickupsCollected;
-        if (Left.ActionPointsCollected != Right.ActionPointsCollected)
-            return Left.ActionPointsCollected > Right.ActionPointsCollected;
-        if (Left.bHasLineOfFire != Right.bHasLineOfFire)
-            return Left.bHasLineOfFire > Right.bHasLineOfFire;
-        if (Left.DistanceGain != Right.DistanceGain)
-            return Left.DistanceGain > Right.DistanceGain;
-        if (Left.bFacesProgress != Right.bFacesProgress)
-            return Left.bFacesProgress > Right.bFacesProgress;
-        if (Left.bDefendedWhileThreatened != Right.bDefendedWhileThreatened)
-            return Left.bDefendedWhileThreatened > Right.bDefendedWhileThreatened;
-        if (Left.WastedActions != Right.WastedActions)
-            return Left.WastedActions < Right.WastedActions;
-        if (Left.RemainingActionPoints != Right.RemainingActionPoints)
-            return Left.RemainingActionPoints > Right.RemainingActionPoints;
-        if (Left.CommandCount != Right.CommandCount)
-            return Left.CommandCount < Right.CommandCount;
-        return Left.TieBreak > Right.TieBreak;
+        return Left.Rank() > Right.Rank();
     }
 
-    /** Project and score one candidate without mutating the authoritative round state. */
-    void EvaluateCandidate(FPlanCandidate &Candidate, const Automata::SimConfig &Context, int32 Seed)
+    /** Rank the projected terminal state while preserving AP for a future paid action. */
+    int32 GetOutcomeRank(const Automata::MatchResult &Result,
+                         const Automata::RoundState &FinalState)
     {
-        Automata::SimConfig Projection = Context;
-        Projection.initialActionPoints[1] = FMath::Max(0, Context.initialActionPoints[1] - Candidate.Cost);
-
-        const TArray<EAWCommand> UnknownHumanProgram;
-        Automata::Simulation Simulation;
-        const Automata::MatchResult Result = Simulation.RunMatch(
-            UnknownHumanProgram, Candidate.Commands, Projection);
-        const Automata::RoundState &FinalState = Simulation.GetFinalState();
-
-        FPlanScore Score;
         const bool bLethal = FinalState.robotHP[0] <= 0;
-        const bool bPreservesPaidAction = Result.finalActionPoints[1] >= GetMinimumPositiveActionPointCost();
-        if (!bLethal && !bPreservesPaidAction)
-        {
-            Score.OutcomeRank = 0;
-        }
-        else if (!Result.bMatchEnded)
-        {
-            Score.OutcomeRank = 3;
-        }
-        else if (Result.outcome == Automata::MatchOutcome::Robot1Wins)
-        {
-            Score.OutcomeRank = 4;
-        }
-        else if (Result.outcome == Automata::MatchOutcome::Draw)
-        {
-            Score.OutcomeRank = 1;
-        }
+        if (!bLethal && Result.finalActionPoints[1] < GetMinimumPositiveActionPointCost())
+            return 0;
+        if (!Result.bMatchEnded)
+            return 3;
 
-        Score.DamageDealt = FMath::Max(0, Context.initialState.robotHP[0] - FinalState.robotHP[0]);
-        for (const Automata::SimEvent &Event : Simulation.GetEvents())
+        switch (Result.outcome)
+        {
+        case Automata::MatchOutcome::Robot1Wins:
+            return 4;
+        case Automata::MatchOutcome::Draw:
+            return 1;
+        default:
+            return 0;
+        }
+    }
+
+    /** Add AI-owned pickup and wasted-action events to a projected plan score. */
+    void ScoreEvents(FPlanScore &Score, const std::vector<Automata::SimEvent> &Events)
+    {
+        for (const Automata::SimEvent &Event : Events)
         {
             if (Event.robot != 1)
                 continue;
@@ -183,23 +194,92 @@ namespace
                 break;
             }
         }
+    }
 
-        const int32 InitialDistance = FMath::Abs(Context.initialState.robotX[1] - Context.initialState.robotX[0]) +
-                                      FMath::Abs(Context.initialState.robotY[1] - Context.initialState.robotY[0]);
-        const int32 FinalDistance = FMath::Abs(FinalState.robotX[1] - FinalState.robotX[0]) +
-                                    FMath::Abs(FinalState.robotY[1] - FinalState.robotY[0]);
+    /** Return Manhattan distance between both canonical robot positions. */
+    int32 GetRobotDistance(const Automata::RoundState &State)
+    {
+        return FMath::Abs(State.robotX[1] - State.robotX[0]) +
+               FMath::Abs(State.robotY[1] - State.robotY[0]);
+    }
+
+    /** Return AI effects at the final projected command step, or initial effects for an empty plan. */
+    const FAWRobotEffects &GetFinalEffects(const Automata::Simulation &Simulation,
+                                          const Automata::SimConfig &Context)
+    {
+        return Simulation.GetSnapshots().empty()
+                   ? Context.initialEffects[1]
+                   : Simulation.GetSnapshots().back().robots[1].effects;
+    }
+
+    /** Project and score one candidate without mutating the authoritative round state. */
+    void EvaluateCandidate(FPlanCandidate &Candidate, const Automata::SimConfig &Context, int32 Seed)
+    {
+        Automata::SimConfig Projection = Context;
+        Projection.initialActionPoints[1] = FMath::Max(0, Context.initialActionPoints[1] - Candidate.Cost);
+
+        const TArray<EAWCommand> UnknownHumanProgram;
+        Automata::Simulation Simulation;
+        const Automata::MatchResult Result = Simulation.RunMatch(
+            UnknownHumanProgram, Candidate.Commands, Projection);
+        const Automata::RoundState &FinalState = Simulation.GetFinalState();
+
+        FPlanScore Score;
+        Score.OutcomeRank = GetOutcomeRank(Result, FinalState);
+        Score.DamageDealt = FMath::Max(0, Context.initialState.robotHP[0] - FinalState.robotHP[0]);
+        ScoreEvents(Score, Simulation.GetEvents());
         Score.bHasLineOfFire = HasLineOfFire(FinalState, 1, 0) ? 1 : 0;
-        Score.DistanceGain = InitialDistance - FinalDistance;
+        Score.DistanceGain = GetRobotDistance(Context.initialState) - GetRobotDistance(FinalState);
         Score.bFacesProgress = FacesProgress(FinalState, 1) ? 1 : 0;
-
-        FAWRobotEffects FinalEffects = Context.initialEffects[1];
-        if (!Simulation.GetSnapshots().empty())
-            FinalEffects = Simulation.GetSnapshots().back().robots[1].effects;
-        Score.bDefendedWhileThreatened = HasLineOfFire(FinalState, 0, 1) && HasActiveShield(FinalEffects) ? 1 : 0;
+        Score.bDefendedWhileThreatened =
+            HasLineOfFire(FinalState, 0, 1) && HasActiveShield(GetFinalEffects(Simulation, Context)) ? 1 : 0;
         Score.RemainingActionPoints = Result.finalActionPoints[1];
         Score.CommandCount = Candidate.Commands.Num();
         Score.TieBreak = MakeTieBreak(Seed, Candidate.Commands);
         Candidate.Score = Score;
+    }
+
+    /** Execute the bounded beam search and return its highest-ranked affordable plan. */
+    FPlanCandidate FindBestPlan(const FPlannerSettings &Settings, int32 Seed,
+                                const Automata::SimConfig &Config)
+    {
+        const int32 AvailableActionPoints = FMath::Max(0, Config.initialActionPoints[1]);
+        const int32 MaxDepth = FMath::Min3(
+            Settings.MaxDepth, Automata::MaxCommands,
+            AvailableActionPoints / GetMinimumPositiveActionPointCost());
+
+        FPlanCandidate Best;
+        EvaluateCandidate(Best, Config, Seed);
+        TArray<FPlanCandidate> Beam = {Best};
+        for (int32 Depth = 0; Depth < MaxDepth && !Beam.IsEmpty(); ++Depth)
+        {
+            TArray<FPlanCandidate> Expanded;
+            Expanded.Reserve(Beam.Num() * Settings.AllowedCommands.Num());
+            for (const FPlanCandidate &Candidate : Beam)
+            {
+                for (EAWCommand Command : Settings.AllowedCommands)
+                {
+                    const int32 CommandCost = GetActionPointCost(Command);
+                    if (Candidate.Cost + CommandCost > AvailableActionPoints)
+                        continue;
+
+                    FPlanCandidate Next = Candidate;
+                    Next.Commands.Add(Command);
+                    Next.Cost += CommandCost;
+                    EvaluateCandidate(Next, Config, Seed);
+                    if (IsBetter(Next.Score, Best.Score))
+                        Best = Next;
+                    Expanded.Add(MoveTemp(Next));
+                }
+            }
+
+            Expanded.Sort([](const FPlanCandidate &Left, const FPlanCandidate &Right)
+                          { return IsBetter(Left.Score, Right.Score); });
+            if (Expanded.Num() > Settings.BeamWidth)
+                Expanded.SetNum(Settings.BeamWidth);
+            Beam = MoveTemp(Expanded);
+        }
+        return Best;
     }
 }
 
@@ -209,60 +289,6 @@ TArray<EAWCommand> AutomataAI::GenerateCommandQueue(
     if (!IsValidPlanningContext(Config) || Config.initialActionPoints[1] <= 0)
         return {EAWCommand::Wait};
 
-    TArray<EAWCommand> AllowedCommands = {
-        EAWCommand::Move, EAWCommand::Fire, EAWCommand::TurnLeft, EAWCommand::TurnRight};
-    int32 MaxDepth = 8;
-    int32 BeamWidth = 2;
-    if (Difficulty == EAWDifficulty::Normal || Difficulty == EAWDifficulty::Hard)
-    {
-        AllowedCommands.Append({EAWCommand::TurnCannonLeft, EAWCommand::TurnCannonRight,
-                                EAWCommand::ChargeShield});
-        MaxDepth = 16;
-        BeamWidth = 8;
-    }
-    if (Difficulty == EAWDifficulty::Hard)
-    {
-        AllowedCommands.Add(EAWCommand::Accelerate);
-        MaxDepth = 32;
-        BeamWidth = 8;
-    }
-
-    const int32 AvailableActionPoints = FMath::Max(0, Config.initialActionPoints[1]);
-    MaxDepth = FMath::Min3(MaxDepth, Automata::MaxCommands,
-                           AvailableActionPoints / GetMinimumPositiveActionPointCost());
-
-    FPlanCandidate Best;
-    EvaluateCandidate(Best, Config, Seed);
-    TArray<FPlanCandidate> Beam = {Best};
-    for (int32 Depth = 0; Depth < MaxDepth && !Beam.IsEmpty(); ++Depth)
-    {
-        TArray<FPlanCandidate> Expanded;
-        Expanded.Reserve(Beam.Num() * AllowedCommands.Num());
-        for (const FPlanCandidate &Candidate : Beam)
-        {
-            for (EAWCommand Command : AllowedCommands)
-            {
-                const int32 Cost = GetActionPointCost(Command);
-                if (Candidate.Cost + Cost > AvailableActionPoints ||
-                    Candidate.Commands.Num() >= Automata::MaxCommands)
-                    continue;
-
-                FPlanCandidate Next = Candidate;
-                Next.Commands.Add(Command);
-                Next.Cost += Cost;
-                EvaluateCandidate(Next, Config, Seed);
-                if (IsBetter(Next.Score, Best.Score))
-                    Best = Next;
-                Expanded.Add(MoveTemp(Next));
-            }
-        }
-
-        Expanded.Sort([](const FPlanCandidate &Left, const FPlanCandidate &Right)
-                      { return IsBetter(Left.Score, Right.Score); });
-        if (Expanded.Num() > BeamWidth)
-            Expanded.SetNum(BeamWidth);
-        Beam = MoveTemp(Expanded);
-    }
-
+    FPlanCandidate Best = FindBestPlan(GetPlannerSettings(Difficulty), Seed, Config);
     return Best.Commands.IsEmpty() ? TArray<EAWCommand>{EAWCommand::Wait} : MoveTemp(Best.Commands);
 }
