@@ -21,12 +21,12 @@
 #include "UObject/MetaData.h"
 #include "UObject/Package.h"
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCommandCount, "AutomataWar.UI.Commands.CountIsSeven",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCommandCount, "AutomataWar.UI.Commands.CountIsNine",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 bool FCommandCount::RunTest(const FString &Parameters)
 {
-    TestEqual(TEXT("Exactly seven selectable commands"), static_cast<int32>(EAWCommand::Count), 7);
+    TestEqual(TEXT("Exactly nine selectable commands"), static_cast<int32>(EAWCommand::Count), 9);
     return true;
 }
 
@@ -71,10 +71,11 @@ bool FPlanProjectionSteps::RunTest(const FString &Parameters)
     Config.initialState.robotX = {1, 3};
     Config.initialState.robotY = {1, 3};
     Config.initialState.robotFacing = {Automata::Dir::East, Automata::Dir::North};
+    Config.initialState.robotCannonFacing = Config.initialState.robotFacing;
 
     const TArray<EAWCommand> Commands = {
         EAWCommand::Move, EAWCommand::TurnRight, EAWCommand::Move,
-        EAWCommand::Fire, EAWCommand::ChargeShield};
+        EAWCommand::TurnCannonLeft, EAWCommand::Fire, EAWCommand::ChargeShield};
     Automata::RobotState InitialRobot;
     TArray<Automata::StepSnapshot> Snapshots;
     TArray<Automata::SimEvent> Events;
@@ -90,6 +91,8 @@ bool FPlanProjectionSteps::RunTest(const FString &Parameters)
         const Automata::RobotState &FinalRobot = Snapshots.Last().robots[0];
         TestEqual(TEXT("Projected movement reaches the expected X"), FinalRobot.x, 2);
         TestEqual(TEXT("Projected movement reaches the expected Y"), FinalRobot.y, 2);
+        TestEqual(TEXT("Projected cannon turn leaves the chassis facing south"), FinalRobot.facing, Automata::Dir::South);
+        TestEqual(TEXT("Projected cannon turn aims east"), FinalRobot.cannonFacing, Automata::Dir::East);
         TestTrue(TEXT("Projected charge is cosmetic state only"), FinalRobot.effects.bShieldCharged);
     }
 

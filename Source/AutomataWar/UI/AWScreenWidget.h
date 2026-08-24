@@ -242,6 +242,12 @@ private:
     void OnTurnLeft();
     UFUNCTION()
     void OnTurnRight();
+    /** Append a 90-degree counter-clockwise cannon turn without rotating the chassis. */
+    UFUNCTION()
+    void OnTurnCannonLeft();
+    /** Append a 90-degree clockwise cannon turn without rotating the chassis. */
+    UFUNCTION()
+    void OnTurnCannonRight();
     /** Append a zero-cost idle step to the command queue. */
     UFUNCTION()
     void OnWait();

@@ -142,13 +142,21 @@ void AAWArenaRenderer::SetSnapshot(const Automata::StepSnapshot &Snapshot)
     CombatEffects->SetSnapshot(Snapshot);
     ResolveTankActors();
     if (PlayerOneTank)
+    {
+        const FRotator BodyRotation = DirToRotation(Snapshot.robots[0].facing);
         PlayerOneTank->SetTargetTransform(
             GridToWorld(Snapshot.robots[0].x, Snapshot.robots[0].y),
-            DirToRotation(Snapshot.robots[0].facing));
+            BodyRotation,
+            FMath::FindDeltaAngleDegrees(BodyRotation.Yaw, DirToRotation(Snapshot.robots[0].cannonFacing).Yaw));
+    }
     if (PlayerTwoTank)
+    {
+        const FRotator BodyRotation = DirToRotation(Snapshot.robots[1].facing);
         PlayerTwoTank->SetTargetTransform(
             GridToWorld(Snapshot.robots[1].x, Snapshot.robots[1].y),
-            DirToRotation(Snapshot.robots[1].facing));
+            BodyRotation,
+            FMath::FindDeltaAngleDegrees(BodyRotation.Yaw, DirToRotation(Snapshot.robots[1].cannonFacing).Yaw));
+    }
     const int32 ActiveRobot = Snapshot.robots[0].currentCommand != INDEX_NONE
                                   ? 0
                               : Snapshot.robots[1].currentCommand != INDEX_NONE ? 1

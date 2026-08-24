@@ -45,6 +45,8 @@ bool FCommandLabels::RunTest(const FString &Parameters)
     TestEqual(TEXT("Fire label"), FString(LexToString(EAWCommand::Fire)), FString(TEXT("FIRE")));
     TestEqual(TEXT("Left label"), FString(LexToString(EAWCommand::TurnLeft)), FString(TEXT("TURN LEFT")));
     TestEqual(TEXT("Right label"), FString(LexToString(EAWCommand::TurnRight)), FString(TEXT("TURN RIGHT")));
+    TestEqual(TEXT("Cannon left label"), FString(LexToString(EAWCommand::TurnCannonLeft)), FString(TEXT("TURN CANNON LEFT")));
+    TestEqual(TEXT("Cannon right label"), FString(LexToString(EAWCommand::TurnCannonRight)), FString(TEXT("TURN CANNON RIGHT")));
     TestEqual(TEXT("Wait label"), FString(LexToString(EAWCommand::Wait)), FString(TEXT("WAIT")));
     TestEqual(TEXT("Shield label"), FString(LexToString(EAWCommand::ChargeShield)), FString(TEXT("CHARGE SHIELD")));
     TestEqual(TEXT("Accelerate label"), FString(LexToString(EAWCommand::Accelerate)), FString(TEXT("ACCELERATE")));

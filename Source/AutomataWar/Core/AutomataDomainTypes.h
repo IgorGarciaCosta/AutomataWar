@@ -42,7 +42,7 @@ inline constexpr bool HasActiveShield(const FAWRobotEffects &Effects)
     return Effects.bShieldCharged || Effects.ShieldRounds > 0;
 }
 
-/** One player-selected action, executed relative to the tank's current facing. */
+/** One player-selected action executed by the deterministic simulation. */
 UENUM(BlueprintType)
 enum class EAWCommand : uint8
 {
@@ -53,6 +53,8 @@ enum class EAWCommand : uint8
     Wait UMETA(DisplayName = "Wait"),
     ChargeShield UMETA(DisplayName = "Charge Shield"),
     Accelerate UMETA(DisplayName = "Accelerate"),
+    TurnCannonLeft UMETA(DisplayName = "Turn Cannon Left"),
+    TurnCannonRight UMETA(DisplayName = "Turn Cannon Right"),
     Count UMETA(Hidden)
 };
 
@@ -76,6 +78,8 @@ inline constexpr int32 GetActionPointCost(EAWCommand Command)
         return Automata::FireActionPointCost;
     case EAWCommand::TurnLeft:
     case EAWCommand::TurnRight:
+    case EAWCommand::TurnCannonLeft:
+    case EAWCommand::TurnCannonRight:
         return Automata::TurnActionPointCost;
     case EAWCommand::Wait:
         return Automata::WaitActionPointCost;
@@ -129,6 +133,10 @@ inline const TCHAR *LexToString(EAWCommand Command)
         return TEXT("CHARGE SHIELD");
     case EAWCommand::Accelerate:
         return TEXT("ACCELERATE");
+    case EAWCommand::TurnCannonLeft:
+        return TEXT("TURN CANNON LEFT");
+    case EAWCommand::TurnCannonRight:
+        return TEXT("TURN CANNON RIGHT");
     default:
         return TEXT("INVALID");
     }

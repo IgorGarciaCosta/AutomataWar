@@ -50,13 +50,19 @@ void UAWPlanProjectionComponent::UpdateProjection(
     ProjectionTank->SetActorHiddenInGame(false);
 
     const FVector GhostOffset(0.f, 0.f, 12.f);
+    const FRotator InitialBodyRotation = Renderer->DirToRotation(InitialRobot.facing);
     ProjectionTank->SetTargetTransform(
         Renderer->GridToWorld(InitialRobot.x, InitialRobot.y) + GhostOffset,
-        Renderer->DirToRotation(InitialRobot.facing));
+        InitialBodyRotation,
+        FMath::FindDeltaAngleDegrees(
+            InitialBodyRotation.Yaw, Renderer->DirToRotation(InitialRobot.cannonFacing).Yaw));
     const Automata::RobotState &FinalRobot = Snapshots.Last().robots[RobotIndex];
+    const FRotator FinalBodyRotation = Renderer->DirToRotation(FinalRobot.facing);
     ProjectionTank->SetTargetTransform(
         Renderer->GridToWorld(FinalRobot.x, FinalRobot.y) + GhostOffset,
-        Renderer->DirToRotation(FinalRobot.facing));
+        FinalBodyRotation,
+        FMath::FindDeltaAngleDegrees(
+            FinalBodyRotation.Yaw, Renderer->DirToRotation(FinalRobot.cannonFacing).Yaw));
 
     Renderer->ResolveTankActors();
     AAWTankActor *SourceTank = RobotIndex == 0 ? Renderer->PlayerOneTank.Get() : Renderer->PlayerTwoTank.Get();
@@ -91,7 +97,7 @@ void UAWPlanProjectionComponent::UpdateProjection(
             continue;
 
         const Automata::RobotState &Shooter = ShotSnapshot->robots[RobotIndex];
-        const int32 Direction = static_cast<int32>(Shooter.facing);
+        const int32 Direction = static_cast<int32>(Shooter.cannonFacing);
         FVector Start = Renderer->GridToWorld(Shooter.x, Shooter.y);
         Start += FVector(Automata::DirDX[Direction], Automata::DirDY[Direction], 0.f) *
                  (AWVisualConfig::CellSize * 0.45f);

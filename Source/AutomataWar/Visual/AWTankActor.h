@@ -35,8 +35,8 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaTime) override;
 
-    /** Move smoothly toward the transform represented by the latest snapshot. */
-    void SetTargetTransform(const FVector &Location, const FRotator &Rotation);
+    /** Move the tank and cannon smoothly toward the transform represented by the latest snapshot. */
+    void SetTargetTransform(const FVector &Location, const FRotator &Rotation, float CannonYawOffset);
 
     /** Restore the transform authored in the arena map. */
     void ResetVisual();
@@ -57,6 +57,9 @@ public:
     USceneComponent *GetMuzzleComponent() const;
     FName GetMuzzleSocketName() const;
     FTransform GetMuzzleTransform() const;
+
+    /** Complete any pending cannon rotation before a shot samples the muzzle socket. */
+    void SnapCannonToTarget();
 
 protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tank")
@@ -119,6 +122,7 @@ private:
     FTransform AuthoredTransform;
     FVector TargetLocation = FVector::ZeroVector;
     FRotator TargetRotation = FRotator::ZeroRotator;
+    FRotator TargetCannonRotation = FRotator::ZeroRotator;
     bool bHasTarget = false;
     bool bPlanProjection = false;
 };

@@ -775,6 +775,7 @@ void UAWHUDWidget::InitializePlanningArenaFromGameState()
         Snapshot.robots[RobotIndex].x = ArenaState.robotX[RobotIndex];
         Snapshot.robots[RobotIndex].y = ArenaState.robotY[RobotIndex];
         Snapshot.robots[RobotIndex].facing = ArenaState.robotFacing[RobotIndex];
+        Snapshot.robots[RobotIndex].cannonFacing = ArenaState.robotCannonFacing[RobotIndex];
         Snapshot.robots[RobotIndex].hp = ArenaState.robotHP[RobotIndex];
         Snapshot.robots[RobotIndex].actionPoints = GS->GetActionPoints(RobotIndex);
         Snapshot.robots[RobotIndex].effects = GS->GetEffects(RobotIndex);
@@ -850,7 +851,8 @@ void UAWHUDWidget::UpdateReplayUI()
     {
         const auto &R = Snap.robots[Idx];
         const int32 Health = Renderer ? Renderer->GetPresentedRobotHealth(Idx) : R.hp;
-        return FString::Printf(TEXT("HP %d  |  AP %d  |  FACING %s"), Health, R.actionPoints, FacingName(R.facing));
+        return FString::Printf(TEXT("HP %d  |  AP %d  |  FACING %s  |  CANNON %s"),
+                       Health, R.actionPoints, FacingName(R.facing), FacingName(R.cannonFacing));
     };
     if (ReplayAutopsyScreenWidget)
     {
@@ -1132,6 +1134,8 @@ void UAWHUDWidget::PopulateLanguageReference()
         "FIRE        20 AP  |  Fire in a straight line from the tank's cannon.\n\n"
         "TURN LEFT    5 AP  |  Rotate 90 degrees left from the tank's point of view.\n\n"
         "TURN RIGHT   5 AP  |  Rotate 90 degrees right from the tank's point of view.\n\n"
+        "CANNON LEFT  5 AP  |  Rotate only the cannon 90 degrees left.\n\n"
+        "CANNON RIGHT 5 AP  |  Rotate only the cannon 90 degrees right.\n\n"
         "WAIT         0 AP  |  Hold position for one command step.\n\n"
         "CHARGE SHIELD 20 AP  |  Reduce the next incoming hit by 50%.\n\n"
         "ACCELERATE  30 AP  |  Make the next move cross up to two cells.\n");

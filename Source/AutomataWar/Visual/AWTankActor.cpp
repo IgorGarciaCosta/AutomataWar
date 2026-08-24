@@ -61,6 +61,7 @@ void AAWTankActor::InitializeTransformState()
     AuthoredTransform = GetActorTransform();
     TargetLocation = GetActorLocation();
     TargetRotation = GetActorRotation();
+    TargetCannonRotation = CannonTransform.Rotator();
 }
 
 void AAWTankActor::ApplyTankMaterial()
@@ -125,6 +126,8 @@ void AAWTankActor::Tick(float DeltaTime)
     const FVector Location = FMath::VInterpTo(GetActorLocation(), TargetLocation, DeltaTime, AWVisualConfig::InterpSpeed);
     const FRotator Rotation = FMath::RInterpTo(GetActorRotation(), TargetRotation, DeltaTime, AWVisualConfig::InterpSpeed);
     SetActorLocationAndRotation(Location, Rotation);
+    CannonMesh->SetRelativeRotation(FMath::RInterpTo(
+        CannonMesh->GetRelativeRotation(), TargetCannonRotation, DeltaTime, AWVisualConfig::InterpSpeed));
 
     if (ActiveIndicator->IsVisible())
     {
@@ -133,14 +136,17 @@ void AAWTankActor::Tick(float DeltaTime)
     }
 }
 
-void AAWTankActor::SetTargetTransform(const FVector &Location, const FRotator &Rotation)
+void AAWTankActor::SetTargetTransform(const FVector &Location, const FRotator &Rotation, float CannonYawOffset)
 {
     TargetLocation = Location;
     TargetRotation = Rotation;
+    TargetCannonRotation = CannonTransform.Rotator() + FRotator(0.f, CannonYawOffset, 0.f);
+    TargetCannonRotation.Normalize();
 
     if (!bHasTarget)
     {
         SetActorLocationAndRotation(TargetLocation, TargetRotation);
+        CannonMesh->SetRelativeRotation(TargetCannonRotation);
         bHasTarget = true;
     }
 }
@@ -150,6 +156,8 @@ void AAWTankActor::ResetVisual()
     SetActorTransform(AuthoredTransform);
     TargetLocation = AuthoredTransform.GetLocation();
     TargetRotation = AuthoredTransform.Rotator();
+    TargetCannonRotation = CannonTransform.Rotator();
+    CannonMesh->SetRelativeTransform(CannonTransform);
     bHasTarget = false;
     SetActiveIndicator(false);
 }
@@ -175,6 +183,11 @@ FTransform AAWTankActor::GetMuzzleTransform() const
     return CannonMesh && CannonMesh->DoesSocketExist(GetMuzzleSocketName())
                ? CannonMesh->GetSocketTransform(GetMuzzleSocketName())
                : CannonMesh->GetComponentTransform();
+}
+
+void AAWTankActor::SnapCannonToTarget()
+{
+    CannonMesh->SetRelativeRotation(TargetCannonRotation);
 }
 
 void AAWTankActor::BuildActiveIndicator()

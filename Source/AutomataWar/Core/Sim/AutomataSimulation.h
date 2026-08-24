@@ -32,6 +32,7 @@ namespace Automata
         int32_t x = 0;
         int32_t y = 0;
         Dir facing = Dir::North;
+        Dir cannonFacing = Dir::North;
         int32_t hp = MaxHP;
         int32_t actionPoints = InitialActionPoints;
         int32_t currentCommand = -1;
@@ -50,6 +51,7 @@ namespace Automata
         std::array<int32_t, 2> robotX = {};
         std::array<int32_t, 2> robotY = {};
         std::array<Dir, 2> robotFacing = {Dir::South, Dir::North};
+        std::array<Dir, 2> robotCannonFacing = {Dir::South, Dir::North};
         /** Remaining health at the round boundary. */
         std::array<int32_t, 2> robotHP = {MaxHP, MaxHP};
     };

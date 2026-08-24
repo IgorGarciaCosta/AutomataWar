@@ -133,6 +133,8 @@ void UAWProgrammingPanelWidget::NativeConstruct()
     BIND_SCREEN_BUTTON("ProgrammingFireButton", UAWProgrammingPanelWidget, OnFire);
     BIND_SCREEN_BUTTON("ProgrammingTurnLeftButton", UAWProgrammingPanelWidget, OnTurnLeft);
     BIND_SCREEN_BUTTON("ProgrammingTurnRightButton", UAWProgrammingPanelWidget, OnTurnRight);
+    BIND_SCREEN_BUTTON("ProgrammingTurnCannonLeftButton", UAWProgrammingPanelWidget, OnTurnCannonLeft);
+    BIND_SCREEN_BUTTON("ProgrammingTurnCannonRightButton", UAWProgrammingPanelWidget, OnTurnCannonRight);
     BIND_SCREEN_BUTTON("ProgrammingWaitButton", UAWProgrammingPanelWidget, OnWait);
     BIND_SCREEN_BUTTON("ProgrammingChargeShieldButton", UAWProgrammingPanelWidget, OnChargeShield);
     BIND_SCREEN_BUTTON("ProgrammingAccelerateButton", UAWProgrammingPanelWidget, OnAccelerate);
@@ -284,6 +286,8 @@ void UAWProgrammingPanelWidget::RefreshCommands()
         {TEXT("ProgrammingFireButton"), EAWCommand::Fire},
         {TEXT("ProgrammingTurnLeftButton"), EAWCommand::TurnLeft},
         {TEXT("ProgrammingTurnRightButton"), EAWCommand::TurnRight},
+        {TEXT("ProgrammingTurnCannonLeftButton"), EAWCommand::TurnCannonLeft},
+        {TEXT("ProgrammingTurnCannonRightButton"), EAWCommand::TurnCannonRight},
         {TEXT("ProgrammingWaitButton"), EAWCommand::Wait},
         {TEXT("ProgrammingChargeShieldButton"), EAWCommand::ChargeShield},
         {TEXT("ProgrammingAccelerateButton"), EAWCommand::Accelerate}};
@@ -322,6 +326,8 @@ void UAWProgrammingPanelWidget::OnMove() { AddCommand(EAWCommand::Move); }
 void UAWProgrammingPanelWidget::OnFire() { AddCommand(EAWCommand::Fire); }
 void UAWProgrammingPanelWidget::OnTurnLeft() { AddCommand(EAWCommand::TurnLeft); }
 void UAWProgrammingPanelWidget::OnTurnRight() { AddCommand(EAWCommand::TurnRight); }
+void UAWProgrammingPanelWidget::OnTurnCannonLeft() { AddCommand(EAWCommand::TurnCannonLeft); }
+void UAWProgrammingPanelWidget::OnTurnCannonRight() { AddCommand(EAWCommand::TurnCannonRight); }
 void UAWProgrammingPanelWidget::OnWait() { AddCommand(EAWCommand::Wait); }
 void UAWProgrammingPanelWidget::OnChargeShield() { AddCommand(EAWCommand::ChargeShield); }
 void UAWProgrammingPanelWidget::OnAccelerate() { AddCommand(EAWCommand::Accelerate); }

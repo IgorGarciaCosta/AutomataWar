@@ -160,6 +160,45 @@ bool FCommandsFireForward::RunTest(const FString &Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCommandsTurnCannon, "AutomataWar.Core.Commands.TurnCannon",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** Verify turret turns preserve chassis facing and redirect subsequent fire. */
+bool FCommandsTurnCannon::RunTest(const FString &Parameters)
+{
+    Automata::SimConfig Config;
+    Config.gridWidth = 5;
+    Config.gridHeight = 5;
+    Config.initialState.gridWidth = 5;
+    Config.initialState.gridHeight = 5;
+    Config.initialState.grid.assign(25, Automata::CellType::Empty);
+    Config.initialState.obstacleHealth.assign(25, 0);
+    Config.initialState.actionPointItemValues.assign(25, 0);
+    Config.initialState.robotX = {1, 3};
+    Config.initialState.robotY = {2, 2};
+    Config.initialState.robotFacing = {Automata::Dir::South, Automata::Dir::North};
+    Config.initialState.robotCannonFacing = Config.initialState.robotFacing;
+
+    Automata::Simulation Simulation;
+    const Automata::MatchResult Result = Simulation.RunMatch(
+        {EAWCommand::TurnCannonRight, EAWCommand::TurnCannonLeft,
+         EAWCommand::TurnCannonLeft, EAWCommand::Fire},
+        {EAWCommand::Wait}, Config);
+    const std::vector<Automata::StepSnapshot> &Snapshots = Simulation.GetSnapshots();
+
+    TestEqual(TEXT("Cannon turns right from south to west"),
+              Snapshots[0].robots[0].cannonFacing, Automata::Dir::West);
+    TestEqual(TEXT("Cannon turns left back to south"),
+              Snapshots[1].robots[0].cannonFacing, Automata::Dir::South);
+    TestEqual(TEXT("Second left turn aims east"),
+              Snapshots[2].robots[0].cannonFacing, Automata::Dir::East);
+    TestEqual(TEXT("Cannon turns do not rotate the chassis"),
+              Snapshots[2].robots[0].facing, Automata::Dir::South);
+    TestEqual(TEXT("Fire follows the cannon heading"), Result.finalHP[1],
+              Automata::MaxHP - Automata::ProjectileDamage);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCommandsDeterministic, "AutomataWar.Core.Commands.Deterministic",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
@@ -188,7 +227,7 @@ bool FRoundStatePersists::RunTest(const FString &Parameters)
     FirstConfig.gridHeight = 4;
 
     Automata::Simulation First;
-    First.RunMatch({EAWCommand::Move, EAWCommand::TurnLeft, EAWCommand::Fire},
+    First.RunMatch({EAWCommand::Move, EAWCommand::TurnCannonLeft, EAWCommand::Fire},
                    {EAWCommand::Wait}, FirstConfig);
 
     const std::vector<uint8_t> EncodedState = Automata::EncodeRoundState(First.GetFinalState());
@@ -210,6 +249,7 @@ bool FRoundStatePersists::RunTest(const FString &Parameters)
         TestEqual(TEXT("Tank X carries into the next round"), SecondStart.robots[RobotIndex].x, FirstFinal.robots[RobotIndex].x);
         TestEqual(TEXT("Tank Y carries into the next round"), SecondStart.robots[RobotIndex].y, FirstFinal.robots[RobotIndex].y);
         TestEqual(TEXT("Tank facing carries into the next round"), SecondStart.robots[RobotIndex].facing, FirstFinal.robots[RobotIndex].facing);
+        TestEqual(TEXT("Cannon facing carries into the next round"), SecondStart.robots[RobotIndex].cannonFacing, FirstFinal.robots[RobotIndex].cannonFacing);
         TestEqual(TEXT("Tank HP carries into the next round"), SecondStart.robots[RobotIndex].hp, FirstFinal.robots[RobotIndex].hp);
     }
     TestTrue(TEXT("The first round collected an item"), First.GetGrid() != First.GetFinalState().grid);
@@ -234,6 +274,7 @@ bool FActionPointRules::RunTest(const FString &Parameters)
     TestEqual(TEXT("Move costs 10 AP"), GetActionPointCost(EAWCommand::Move), 10);
     TestEqual(TEXT("Fire costs 20 AP"), GetActionPointCost(EAWCommand::Fire), 20);
     TestEqual(TEXT("Turns cost 5 AP"), GetActionPointCost(EAWCommand::TurnLeft), 5);
+    TestEqual(TEXT("Cannon turns cost 5 AP"), GetActionPointCost(EAWCommand::TurnCannonLeft), 5);
     TestEqual(TEXT("Wait costs no AP"), GetActionPointCost(EAWCommand::Wait), 0);
     TestEqual(TEXT("Charge shield costs 20 AP"), GetActionPointCost(EAWCommand::ChargeShield), 20);
     TestEqual(TEXT("Accelerate costs 30 AP"), GetActionPointCost(EAWCommand::Accelerate), 30);
@@ -361,7 +402,8 @@ bool FCommandReplayRoundTrip::RunTest(const FString &Parameters)
     StateSource.RunMatch({EAWCommand::Move}, {EAWCommand::Wait});
     Data.initialState = Automata::EncodeRoundState(StateSource.GetFinalState());
     Data.commandsA = {EAWCommand::Move, EAWCommand::Fire};
-    Data.commandsB = {EAWCommand::TurnLeft, EAWCommand::TurnRight};
+    Data.commandsB = {EAWCommand::TurnLeft, EAWCommand::TurnRight,
+                      EAWCommand::TurnCannonLeft, EAWCommand::TurnCannonRight};
 
     const std::vector<uint8_t> Encoded = Automata::EncodeReplay(Data);
     const Automata::ReplayDecodeResult Decoded = Automata::DecodeReplay(Encoded);

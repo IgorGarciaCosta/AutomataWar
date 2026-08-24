@@ -132,6 +132,7 @@ bool UAWPlanVisualizationSubsystem::BuildProjection(int32 RobotIndex, TConstArra
     OutInitialRobot.x = InitialState.robotX[RobotIndex];
     OutInitialRobot.y = InitialState.robotY[RobotIndex];
     OutInitialRobot.facing = InitialState.robotFacing[RobotIndex];
+    OutInitialRobot.cannonFacing = InitialState.robotCannonFacing[RobotIndex];
     OutInitialRobot.actionPoints = Config.initialActionPoints[RobotIndex];
     OutInitialRobot.effects = Config.initialEffects[RobotIndex];
 

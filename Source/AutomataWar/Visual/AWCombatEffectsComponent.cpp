@@ -122,9 +122,11 @@ void UAWCombatEffectsComponent::ProcessEvents(
         {
             Renderer->ResolveTankActors();
             AAWTankActor *Tank = Event.robot == 0 ? Renderer->PlayerOneTank.Get() : Renderer->PlayerTwoTank.Get();
+            if (Tank)
+                Tank->SnapCannonToTarget();
             const FTransform MuzzleTransform = Tank
                                                    ? Tank->GetMuzzleTransform()
-                                                   : FTransform(Renderer->DirToRotation(Robot.facing),
+                                                   : FTransform(Renderer->DirToRotation(Robot.cannonFacing),
                                                                 Position + FVector(0, 0, AWVisualConfig::ProjectileZ));
             ShotStarts.Add(Event.robot, MuzzleTransform.GetLocation());
             TriggerMuzzleFlash(Tank);

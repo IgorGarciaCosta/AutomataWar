@@ -12,7 +12,8 @@ namespace Automata
     namespace
     {
         constexpr uint8_t LegacyRoundStateVersion = 1;
-        constexpr uint8_t RoundStateVersion = 2;
+        constexpr uint8_t HealthRoundStateVersion = 2;
+        constexpr uint8_t RoundStateVersion = 3;
 
         void WriteStateU16(std::vector<uint8_t> &Out, uint16_t Value)
         {
@@ -38,7 +39,7 @@ namespace Automata
             return {};
 
         std::vector<uint8_t> Bytes;
-        Bytes.reserve(5 + CellCount * 3 + 14);
+        Bytes.reserve(5 + CellCount * 3 + 16);
         Bytes.push_back(RoundStateVersion);
         WriteStateU16(Bytes, static_cast<uint16_t>(State.gridWidth));
         WriteStateU16(Bytes, static_cast<uint16_t>(State.gridHeight));
@@ -65,6 +66,7 @@ namespace Automata
             WriteStateU16(Bytes, static_cast<uint16_t>(State.robotX[RobotIndex]));
             WriteStateU16(Bytes, static_cast<uint16_t>(State.robotY[RobotIndex]));
             Bytes.push_back(static_cast<uint8_t>(State.robotFacing[RobotIndex]));
+            Bytes.push_back(static_cast<uint8_t>(State.robotCannonFacing[RobotIndex]));
             WriteStateU16(Bytes, static_cast<uint16_t>(State.robotHP[RobotIndex]));
         }
         return Bytes;
@@ -76,7 +78,8 @@ namespace Automata
         if (Size == 0)
             return true;
         if (!Data || Size < 15 ||
-            (Data[0] != LegacyRoundStateVersion && Data[0] != RoundStateVersion))
+            (Data[0] != LegacyRoundStateVersion && Data[0] != HealthRoundStateVersion &&
+             Data[0] != RoundStateVersion))
             return false;
 
         const uint8_t Version = Data[0];
@@ -84,7 +87,8 @@ namespace Automata
         State.gridWidth = ReadStateU16(Data + 1);
         State.gridHeight = ReadStateU16(Data + 3);
         const size_t CellCount = static_cast<size_t>(State.gridWidth) * static_cast<size_t>(State.gridHeight);
-        const size_t RobotStateSize = Version == RoundStateVersion ? 14 : 10;
+        const size_t RobotStateSize = Version == RoundStateVersion ? 16 :
+                          Version == HealthRoundStateVersion ? 14 : 10;
         if (State.gridWidth <= 0 || State.gridHeight <= 0 || Size != 5 + CellCount * 3 + RobotStateSize)
             return false;
 
@@ -123,7 +127,14 @@ namespace Automata
                 return false;
             State.robotFacing[RobotIndex] = static_cast<Dir>(Cursor[4]);
             Cursor += 5;
+            State.robotCannonFacing[RobotIndex] = State.robotFacing[RobotIndex];
             if (Version == RoundStateVersion)
+            {
+                if (*Cursor > static_cast<uint8_t>(Dir::West))
+                    return false;
+                State.robotCannonFacing[RobotIndex] = static_cast<Dir>(*Cursor++);
+            }
+            if (Version >= HealthRoundStateVersion)
             {
                 State.robotHP[RobotIndex] = ReadStateU16(Cursor);
                 Cursor += 2;
@@ -218,6 +229,7 @@ namespace Automata
         robots_[0].x = 1;
         robots_[0].y = 1;
         robots_[0].facing = Dir::South;
+        robots_[0].cannonFacing = robots_[0].facing;
         robots_[0].actionPoints = Config.initialActionPoints[0];
         robots_[0].effects = Config.initialEffects[0];
 
@@ -225,6 +237,7 @@ namespace Automata
         robots_[1].x = Width - 2;
         robots_[1].y = Height - 2;
         robots_[1].facing = Dir::North;
+        robots_[1].cannonFacing = robots_[1].facing;
         robots_[1].actionPoints = Config.initialActionPoints[1];
         robots_[1].effects = Config.initialEffects[1];
     }
@@ -246,6 +259,7 @@ namespace Automata
             const CellType Cell = State.grid[static_cast<size_t>(Y * Config.gridWidth + X)];
             if (Cell == CellType::Wall || Cell == CellType::Cover ||
                 static_cast<uint8_t>(State.robotFacing[RobotIndex]) > static_cast<uint8_t>(Dir::West) ||
+                static_cast<uint8_t>(State.robotCannonFacing[RobotIndex]) > static_cast<uint8_t>(Dir::West) ||
                 State.robotHP[RobotIndex] < 0 || State.robotHP[RobotIndex] > MaxHP)
                 return false;
         }
@@ -264,6 +278,7 @@ namespace Automata
             robots_[RobotIndex].x = State.robotX[RobotIndex];
             robots_[RobotIndex].y = State.robotY[RobotIndex];
             robots_[RobotIndex].facing = State.robotFacing[RobotIndex];
+            robots_[RobotIndex].cannonFacing = State.robotCannonFacing[RobotIndex];
             robots_[RobotIndex].hp = State.robotHP[RobotIndex];
         }
         return true;
@@ -281,6 +296,7 @@ namespace Automata
             finalState_.robotX[RobotIndex] = robots_[RobotIndex].x;
             finalState_.robotY[RobotIndex] = robots_[RobotIndex].y;
             finalState_.robotFacing[RobotIndex] = robots_[RobotIndex].facing;
+            finalState_.robotCannonFacing[RobotIndex] = robots_[RobotIndex].cannonFacing;
             finalState_.robotHP[RobotIndex] = robots_[RobotIndex].hp;
         }
     }
@@ -300,7 +316,7 @@ namespace Automata
         RobotState &Robot = robots_[RobotIndex];
         const int32_t TargetIndex = 1 - RobotIndex;
         RobotState &Target = robots_[TargetIndex];
-        const int32_t Direction = static_cast<int32_t>(Robot.facing);
+        const int32_t Direction = static_cast<int32_t>(Robot.cannonFacing);
         const int32_t Damage = ProjectileDamage + (Robot.effects.ExtraAmmoRounds > 0 ? ExtraAmmoDamageBonus : 0);
         int32_t X = Robot.x;
         int32_t Y = Robot.y;
@@ -423,10 +439,12 @@ namespace Automata
             break;
         case EAWCommand::TurnLeft:
             Robot.facing = static_cast<Dir>((static_cast<int32_t>(Robot.facing) + 3) % 4);
+            Robot.cannonFacing = static_cast<Dir>((static_cast<int32_t>(Robot.cannonFacing) + 3) % 4);
             events_.push_back({Step, RobotIndex, EventType::Turn, -1, 0});
             break;
         case EAWCommand::TurnRight:
             Robot.facing = static_cast<Dir>((static_cast<int32_t>(Robot.facing) + 1) % 4);
+            Robot.cannonFacing = static_cast<Dir>((static_cast<int32_t>(Robot.cannonFacing) + 1) % 4);
             events_.push_back({Step, RobotIndex, EventType::Turn, 1, 0});
             break;
         case EAWCommand::Wait:
@@ -439,6 +457,14 @@ namespace Automata
         case EAWCommand::Accelerate:
             Robot.effects.bAccelerateNextMove = true;
             events_.push_back({Step, RobotIndex, EventType::AccelerationCharged, 0, 0});
+            break;
+        case EAWCommand::TurnCannonLeft:
+            Robot.cannonFacing = static_cast<Dir>((static_cast<int32_t>(Robot.cannonFacing) + 3) % 4);
+            events_.push_back({Step, RobotIndex, EventType::Turn, -1, 1});
+            break;
+        case EAWCommand::TurnCannonRight:
+            Robot.cannonFacing = static_cast<Dir>((static_cast<int32_t>(Robot.cannonFacing) + 1) % 4);
+            events_.push_back({Step, RobotIndex, EventType::Turn, 1, 1});
             break;
         default:
             break;
@@ -470,6 +496,7 @@ namespace Automata
             Mix(Robot.x);
             Mix(Robot.y);
             Mix(static_cast<int64_t>(Robot.facing));
+            Mix(static_cast<int64_t>(Robot.cannonFacing));
             Mix(Robot.hp);
             Mix(Robot.actionPoints);
             Mix(Robot.currentCommand);
