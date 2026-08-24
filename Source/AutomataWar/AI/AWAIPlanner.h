@@ -8,14 +8,19 @@
 #include "CoreMinimal.h"
 #include "AutomataWar/Game/AWMatchTypes.h"
 
+namespace Automata
+{
+    struct SimConfig;
+}
+
 namespace AutomataAI
 {
     /**
-     * Build a deterministic, non-empty command queue within the supplied AP budget.
+     * Build a deterministic, non-empty command queue from the canonical match snapshot.
      * @param Difficulty Planning depth and access to advanced commands.
-     * @param AvailableActionPoints Maximum total queue cost.
-     * @param Seed Stable value used to vary left/right routing.
+     * @param Seed Stable value used to resolve tactically equivalent plans.
+     * @param Config Read-only arena, robot, effect, initiative, and AP state.
      */
     AUTOMATAWAR_API TArray<EAWCommand> GenerateCommandQueue(
-        EAWDifficulty Difficulty, int32 AvailableActionPoints, int32 Seed);
+        EAWDifficulty Difficulty, int32 Seed, const Automata::SimConfig &Config);
 }

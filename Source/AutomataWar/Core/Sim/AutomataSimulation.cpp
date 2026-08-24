@@ -87,8 +87,8 @@ namespace Automata
         State.gridWidth = ReadStateU16(Data + 1);
         State.gridHeight = ReadStateU16(Data + 3);
         const size_t CellCount = static_cast<size_t>(State.gridWidth) * static_cast<size_t>(State.gridHeight);
-        const size_t RobotStateSize = Version == RoundStateVersion ? 16 :
-                          Version == HealthRoundStateVersion ? 14 : 10;
+        const size_t RobotStateSize = Version == RoundStateVersion ? 16 : Version == HealthRoundStateVersion ? 14
+                                                                                                             : 10;
         if (State.gridWidth <= 0 || State.gridHeight <= 0 || Size != 5 + CellCount * 3 + RobotStateSize)
             return false;
 

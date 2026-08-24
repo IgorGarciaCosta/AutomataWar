@@ -9,10 +9,58 @@
 #include "Misc/AutomationTest.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "AutomataWar/Core/Replay/AutomataReplay.h"
+#include "AutomataWar/Core/Sim/AutomataSimulation.h"
 #include "AutomataWar/AI/AWAIPlanner.h"
 #include "AutomataWar/Game/AWReplayService.h"
 #include "AutomataWar/Game/AWSubmissionState.h"
 #include "AutomataWar/Net/AWDesyncDetector.h"
+#include <algorithm>
+
+namespace
+{
+    /** Build a valid walled arena snapshot for focused AI planner tests. */
+    Automata::SimConfig MakeAIConfig(int32 Width, int32 Height, int32 AIActionPoints)
+    {
+        Automata::SimConfig Config;
+        Config.gridWidth = Width;
+        Config.gridHeight = Height;
+        Config.seed = 12345;
+        Config.startingRobot = 1;
+        Config.initialActionPoints = {100, AIActionPoints};
+        Config.initialState.gridWidth = Width;
+        Config.initialState.gridHeight = Height;
+        Config.initialState.grid.assign(static_cast<size_t>(Width * Height), Automata::CellType::Empty);
+        Config.initialState.obstacleHealth.assign(static_cast<size_t>(Width * Height), 0);
+        Config.initialState.actionPointItemValues.assign(static_cast<size_t>(Width * Height), 0);
+        for (int32 X = 0; X < Width; ++X)
+        {
+            Config.initialState.grid[static_cast<size_t>(X)] = Automata::CellType::Wall;
+            Config.initialState.grid[static_cast<size_t>((Height - 1) * Width + X)] = Automata::CellType::Wall;
+        }
+        for (int32 Y = 0; Y < Height; ++Y)
+        {
+            Config.initialState.grid[static_cast<size_t>(Y * Width)] = Automata::CellType::Wall;
+            Config.initialState.grid[static_cast<size_t>(Y * Width + Width - 1)] = Automata::CellType::Wall;
+        }
+        Config.initialState.robotX = {1, Width - 2};
+        Config.initialState.robotY = {1, Height - 2};
+        Config.initialState.robotFacing = {Automata::Dir::South, Automata::Dir::North};
+        Config.initialState.robotCannonFacing = Config.initialState.robotFacing;
+        return Config;
+    }
+
+    /** Run a planned slot-one queue with the same AP reservation used by authoritative submission. */
+    Automata::MatchResult ProjectAIPlan(const Automata::SimConfig &Config,
+                                        TConstArrayView<EAWCommand> Commands,
+                                        Automata::Simulation &OutSimulation)
+    {
+        Automata::SimConfig Projection = Config;
+        Projection.initialActionPoints[1] = FMath::Max(
+            0, Config.initialActionPoints[1] - GetProgramActionPointCost(Commands));
+        const TArray<EAWCommand> UnknownHumanProgram;
+        return OutSimulation.RunMatch(UnknownHumanProgram, Commands, Projection);
+    }
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FReplayFilenameSafety, "AutomataWar.Game.Replay.FilenameSafety",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -70,17 +118,113 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAICommandQueues, "AutomataWar.Game.AI.CommandQ
 
 bool FAICommandQueues::RunTest(const FString &Parameters)
 {
-    const TArray<EAWCommand> Easy = AutomataAI::GenerateCommandQueue(EAWDifficulty::Easy, 100, 7);
-    const TArray<EAWCommand> Normal = AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 100, 7);
-    const TArray<EAWCommand> Hard = AutomataAI::GenerateCommandQueue(EAWDifficulty::Hard, 100, 7);
+    Automata::SimConfig Config = MakeAIConfig(5, 5, 100);
+    Config.initialState.robotX = {1, 3};
+    Config.initialState.robotY = {2, 2};
+    Config.initialState.robotFacing = {Automata::Dir::South, Automata::Dir::North};
+    Config.initialState.robotCannonFacing = {Automata::Dir::East, Automata::Dir::West};
+
+    const TArray<EAWCommand> Easy = AutomataAI::GenerateCommandQueue(EAWDifficulty::Easy, 7, Config);
+    const TArray<EAWCommand> Normal = AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 7, Config);
+    const TArray<EAWCommand> Hard = AutomataAI::GenerateCommandQueue(EAWDifficulty::Hard, 7, Config);
 
     TestTrue(TEXT("Every difficulty produces commands"), !Easy.IsEmpty() && !Normal.IsEmpty() && !Hard.IsEmpty());
-    TestTrue(TEXT("Difficulty increases planning depth"), Easy.Num() < Normal.Num() && Normal.Num() < Hard.Num());
     TestTrue(TEXT("Easy queue respects AP"), GetProgramActionPointCost(Easy) <= 100);
     TestTrue(TEXT("Normal queue respects AP"), GetProgramActionPointCost(Normal) <= 100);
     TestTrue(TEXT("Hard queue respects AP"), GetProgramActionPointCost(Hard) <= 100);
+    TestTrue(TEXT("Same state and seed stay deterministic"),
+             Hard == AutomataAI::GenerateCommandQueue(EAWDifficulty::Hard, 7, Config));
+    Config.initialActionPoints[1] = 0;
     TestEqual(TEXT("Zero AP still yields a valid wait"),
-              AutomataAI::GenerateCommandQueue(EAWDifficulty::Hard, 0, 7)[0], EAWCommand::Wait);
+              AutomataAI::GenerateCommandQueue(EAWDifficulty::Hard, 7, Config)[0], EAWCommand::Wait);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAITacticalPlanning, "AutomataWar.Game.AI.TacticalPlanning",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** Verify the planner reacts to aim, blockers, pickups, AP survival, and difficulty depth. */
+bool FAITacticalPlanning::RunTest(const FString &Parameters)
+{
+    Automata::SimConfig AimConfig = MakeAIConfig(5, 5, 100);
+    AimConfig.initialState.robotX = {1, 3};
+    AimConfig.initialState.robotY = {2, 2};
+    AimConfig.initialState.robotFacing[1] = Automata::Dir::North;
+    AimConfig.initialState.robotCannonFacing[1] = Automata::Dir::North;
+    const TArray<EAWCommand> AimPlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Normal, 11, AimConfig);
+    Automata::Simulation AimSimulation;
+    const Automata::MatchResult AimResult = ProjectAIPlan(AimConfig, AimPlan, AimSimulation);
+    TestTrue(TEXT("AI turns toward and fires on a visible enemy"),
+             AimPlan.Contains(EAWCommand::Fire) && AimResult.finalHP[0] < Automata::MaxHP);
+
+    Automata::SimConfig PickupConfig = MakeAIConfig(7, 7, 60);
+    PickupConfig.initialState.robotX = {1, 3};
+    PickupConfig.initialState.robotY = {1, 3};
+    PickupConfig.initialState.robotFacing[1] = Automata::Dir::North;
+    PickupConfig.initialState.robotCannonFacing[1] = Automata::Dir::North;
+    const size_t BlockingCell = static_cast<size_t>(2 * PickupConfig.gridWidth + 3);
+    PickupConfig.initialState.grid[BlockingCell] = Automata::CellType::Cover;
+    PickupConfig.initialState.obstacleHealth[BlockingCell] = Automata::ObstacleMaxHealth;
+    const size_t PickupCell = static_cast<size_t>(3 * PickupConfig.gridWidth + 2);
+    PickupConfig.initialState.grid[PickupCell] = Automata::CellType::ActionPointItem;
+    PickupConfig.initialState.actionPointItemValues[PickupCell] = Automata::ActionPointItemMaxValue;
+    const TArray<EAWCommand> PickupPlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Easy, 17, PickupConfig);
+    Automata::Simulation PickupSimulation;
+    ProjectAIPlan(PickupConfig, PickupPlan, PickupSimulation);
+    const bool bCollectedPickup = std::any_of(
+        PickupSimulation.GetEvents().begin(), PickupSimulation.GetEvents().end(),
+        [](const Automata::SimEvent &Event)
+        {
+            return Event.robot == 1 && Event.type == Automata::EventType::ActionPointsCollected;
+        });
+    TestTrue(TEXT("AI routes around blocked movement to collect AP"), bCollectedPickup);
+
+    Automata::SimConfig ReserveConfig = MakeAIConfig(5, 5, 25);
+    ReserveConfig.initialState.robotX = {1, 3};
+    ReserveConfig.initialState.robotY = {2, 2};
+    ReserveConfig.initialState.robotCannonFacing[1] = Automata::Dir::West;
+    const TArray<EAWCommand> ReservePlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Hard, 23, ReserveConfig);
+    Automata::Simulation ReserveSimulation;
+    const Automata::MatchResult ReserveResult = ProjectAIPlan(
+        ReserveConfig, ReservePlan, ReserveSimulation);
+    TestTrue(TEXT("Nonlethal plan preserves enough AP for another paid action"),
+             ReserveResult.finalHP[0] > 0 &&
+                 ReserveResult.finalActionPoints[1] >= GetMinimumPositiveActionPointCost());
+    TestTrue(TEXT("AP reserve still permits useful damage"), ReserveResult.finalHP[0] < Automata::MaxHP);
+
+    Automata::SimConfig LethalConfig = ReserveConfig;
+    LethalConfig.initialActionPoints[1] = GetActionPointCost(EAWCommand::Fire);
+    LethalConfig.initialState.robotHP[0] = Automata::ProjectileDamage;
+    const TArray<EAWCommand> LethalPlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Hard, 29, LethalConfig);
+    Automata::Simulation LethalSimulation;
+    const Automata::MatchResult LethalResult = ProjectAIPlan(
+        LethalConfig, LethalPlan, LethalSimulation);
+    TestTrue(TEXT("Lethal plan may spend the final AP"),
+             LethalResult.finalHP[0] == 0 && LethalResult.finalActionPoints[1] == 0);
+
+    Automata::SimConfig DeepConfig = MakeAIConfig(
+        Automata::ExpandedGridWidth, Automata::ExpandedGridHeight,
+        GetStartingActionPoints(EAWDifficulty::Hard));
+    DeepConfig.initialState.robotX = {1, Automata::ExpandedGridWidth - 2};
+    DeepConfig.initialState.robotY = {1, Automata::ExpandedGridHeight - 2};
+    DeepConfig.initialState.robotFacing[1] = Automata::Dir::North;
+    DeepConfig.initialState.robotCannonFacing[1] = Automata::Dir::North;
+    const TArray<EAWCommand> EasyDeepPlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Easy, 31, DeepConfig);
+    const TArray<EAWCommand> HardDeepPlan = AutomataAI::GenerateCommandQueue(
+        EAWDifficulty::Hard, 31, DeepConfig);
+    Automata::Simulation EasyDeepSimulation;
+    Automata::Simulation HardDeepSimulation;
+    const Automata::MatchResult EasyDeepResult = ProjectAIPlan(
+        DeepConfig, EasyDeepPlan, EasyDeepSimulation);
+    const Automata::MatchResult HardDeepResult = ProjectAIPlan(
+        DeepConfig, HardDeepPlan, HardDeepSimulation);
+    TestTrue(TEXT("Hard planning depth reaches attacks unavailable to Easy"),
+             HardDeepResult.finalHP[0] < EasyDeepResult.finalHP[0]);
     return true;
 }
 

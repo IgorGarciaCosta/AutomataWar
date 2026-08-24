@@ -852,7 +852,7 @@ void UAWHUDWidget::UpdateReplayUI()
         const auto &R = Snap.robots[Idx];
         const int32 Health = Renderer ? Renderer->GetPresentedRobotHealth(Idx) : R.hp;
         return FString::Printf(TEXT("HP %d  |  AP %d  |  FACING %s  |  CANNON %s"),
-                       Health, R.actionPoints, FacingName(R.facing), FacingName(R.cannonFacing));
+                               Health, R.actionPoints, FacingName(R.facing), FacingName(R.cannonFacing));
     };
     if (ReplayAutopsyScreenWidget)
     {

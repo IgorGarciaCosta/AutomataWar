@@ -187,7 +187,17 @@ FAWValidationResult AAWGameMode::SubmitAICommands()
 
     const int32 Seed = HashCombineFast(
         static_cast<uint32>(GS->ResolvedRound.RoundNumber), static_cast<uint32>(AIDifficulty));
-    const TArray<EAWCommand> Commands = AutomataAI::GenerateCommandQueue(AIDifficulty, GS->GetActionPoints(1), Seed);
+    const FIntPoint GridSize = GetArenaGridSize(SelectedArenaSize);
+    Automata::SimConfig PlanningContext;
+    PlanningContext.gridWidth = GridSize.X;
+    PlanningContext.gridHeight = GridSize.Y;
+    PlanningContext.seed = MatchArenaSeed;
+    PlanningContext.startingRobot = GS->ResolvedRound.StartingSlot;
+    PlanningContext.initialActionPoints = {GS->GetActionPoints(0), GS->GetActionPoints(1)};
+    PlanningContext.initialEffects = {GS->GetEffects(0), GS->GetEffects(1)};
+    PlanningContext.initialState = PersistentRoundState;
+
+    const TArray<EAWCommand> Commands = AutomataAI::GenerateCommandQueue(AIDifficulty, Seed, PlanningContext);
     return HandleSubmission(1, Commands);
 }
 
