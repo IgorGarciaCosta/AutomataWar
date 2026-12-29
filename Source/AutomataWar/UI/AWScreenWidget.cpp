@@ -6,6 +6,17 @@
 #include "AWUITheme.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "Components/Button.h"
+#include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Components/SizeBox.h"
+#include "Components/PanelWidget.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "AutomataWar/Visual/AWArenaTheme.h"
 #include "Components/ComboBoxString.h"
 #include "Components/EditableTextBox.h"
 #include "Components/Image.h"
@@ -132,15 +143,179 @@ void UAWDifficultyScreen::OnBack() { BroadcastAction(EAWUIAction::BackToMainMenu
 void UAWArenaSelectionScreen::NativeConstruct()
 {
     Super::NativeConstruct();
-    BIND_SCREEN_BUTTON("ArenaCompactButton", UAWArenaSelectionScreen, OnCompact);
-    BIND_SCREEN_BUTTON("ArenaStandardButton", UAWArenaSelectionScreen, OnStandard);
-    BIND_SCREEN_BUTTON("ArenaExpandedButton", UAWArenaSelectionScreen, OnExpanded);
-    BIND_SCREEN_BUTTON("ArenaBackButton", UAWArenaSelectionScreen, OnBack);
+    if (!bSelectorBuilt)
+        BuildSelector();
+    UpdateSelection();
 }
 
-void UAWArenaSelectionScreen::OnCompact() { BroadcastAction(EAWUIAction::ArenaCompact); }
-void UAWArenaSelectionScreen::OnStandard() { BroadcastAction(EAWUIAction::ArenaStandard); }
-void UAWArenaSelectionScreen::OnExpanded() { BroadcastAction(EAWUIAction::ArenaExpanded); }
+void UAWArenaSelectionScreen::BuildSelector()
+{
+    UPanelWidget *Root = WidgetTree ? Cast<UPanelWidget>(WidgetTree->RootWidget) : nullptr;
+    if (!Root)
+        return;
+
+    Root->ClearChildren();
+    bSelectorBuilt = true;
+    using namespace AWUIColors;
+
+    auto Text = [&](const FString &Value, int32 FontSize, const FLinearColor &Color, bool bDisplay = false)
+    {
+        UTextBlock *Label = WidgetTree->ConstructWidget<UTextBlock>();
+        Label->SetText(FText::FromString(Value));
+        Label->SetFont(bDisplay ? AWUIFonts::Display(FontSize) : AWUIFonts::Mono(FontSize));
+        Label->SetColorAndOpacity(FSlateColor(Color));
+        Label->SetJustification(ETextJustify::Center);
+        return Label;
+    };
+    auto Row = [&](UVerticalBox *Parent, UWidget *Child, float RowPadding = 4.f)
+    {
+        UVerticalBoxSlot *LayoutSlot = Parent->AddChildToVerticalBox(Child);
+        LayoutSlot->SetPadding(FMargin(0.f,RowPadding));
+        LayoutSlot->SetHorizontalAlignment(HAlign_Fill);
+    };
+    auto Column = [](UHorizontalBox *Parent,UWidget *Child)
+    {
+        UHorizontalBoxSlot *LayoutSlot = Parent->AddChildToHorizontalBox(Child);
+        LayoutSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        LayoutSlot->SetPadding(FMargin(5.f,0.f));
+        LayoutSlot->SetHorizontalAlignment(HAlign_Fill);
+    };
+    USizeBox *Frame = WidgetTree->ConstructWidget<USizeBox>();
+    Frame->SetWidthOverride(940.f);
+    if (UCanvasPanel *Canvas = Cast<UCanvasPanel>(Root))
+    {
+        UCanvasPanelSlot *LayoutSlot = Canvas->AddChildToCanvas(Frame);
+        LayoutSlot->SetAnchors(FAnchors(0.5f,0.5f));
+        LayoutSlot->SetAlignment(FVector2D(0.5f,0.5f));
+        LayoutSlot->SetAutoSize(true);
+        LayoutSlot->SetPosition(FVector2D::ZeroVector);
+    }
+    else
+        Root->AddChild(Frame);
+
+    UBorder *Outer = WidgetTree->ConstructWidget<UBorder>();
+    Outer->SetBrush(FSlateRoundedBoxBrush(Background, 5.f, Separator, 2.f));
+    Outer->SetPadding(FMargin(22.f,15.f));
+    Frame->SetContent(Outer);
+    UVerticalBox *Layout = WidgetTree->ConstructWidget<UVerticalBox>();
+    Outer->SetContent(Layout);
+    Row(Layout,Text(TEXT("AW-80 // MATCH CONFIGURATION"),16,AccentMagenta));
+    Row(Layout,Text(TEXT("SELECT ARENA"),44,AccentCyan,true));
+    Row(Layout,Text(TEXT("01  //  BOARD DIMENSIONS"),17,TextSecondary));
+    UHorizontalBox *Sizes = WidgetTree->ConstructWidget<UHorizontalBox>();
+    Row(Layout,Sizes,7.f);
+    const TCHAR *SizeNames[] = {TEXT("COMPACT | 8 x 8"),TEXT("STANDARD | 16 x 16"),TEXT("EXPANDED | 32 x 32")};
+    for (int32 I=0; I<3; ++I)
+    {
+        UButton *Button = WidgetTree->ConstructWidget<UButton>();
+        Button->SetContent(Text(SizeNames[I],18,TextPrimary,true));
+        Column(Sizes,Button);
+        SizeButtons.Add(Button);
+    }
+    SizeButtons[0]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnCompact);
+    SizeButtons[1]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnStandard);
+    SizeButtons[2]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnExpanded);
+
+    Row(Layout,Text(TEXT("02  //  VISUAL THEME"),17,TextSecondary),9.f);
+    UHorizontalBox *Themes = WidgetTree->ConstructWidget<UHorizontalBox>();
+    Row(Layout,Themes,6.f);
+    const TCHAR *ThemeNames[] = {TEXT("INDUSTRIAL HANGAR"),TEXT("HOLOGRAPHIC TERMINAL"),TEXT("ARCADE ARENA")};
+    const TCHAR *Descriptions[] = {TEXT("GRAPHITE / AMBER"),TEXT("DARK GLASS / CYAN"),TEXT("VIOLET / NEON")};
+    for (int32 I=0; I<3; ++I)
+    {
+        const FAWArenaThemeStyle Style = UAWArenaThemeAsset::DefaultStyle(static_cast<EAWArenaTheme>(I));
+        UButton *Button = WidgetTree->ConstructWidget<UButton>();
+        UVerticalBox *Card = WidgetTree->ConstructWidget<UVerticalBox>();
+        Button->SetContent(Card);
+        Row(Card,Text(ThemeNames[I],16,TextPrimary,true),7.f);
+        // Miniature schematic using the same theme palette as the world renderer.
+        UBorder *Preview = WidgetTree->ConstructWidget<UBorder>();
+        Preview->SetBrush(FSlateRoundedBoxBrush(Style.Surround,3.f,Style.Border,2.f));
+        Preview->SetPadding(FMargin(13.f,8.f));
+        UVerticalBox *Diagram = WidgetTree->ConstructWidget<UVerticalBox>();
+        Preview->SetContent(Diagram);
+        for (int32 Y=0;Y<4;++Y)
+        {
+            UHorizontalBox *Line = WidgetTree->ConstructWidget<UHorizontalBox>();
+            Row(Diagram,Line,1.f);
+            for (int32 X=0;X<6;++X)
+            {
+                UBorder *Tile = WidgetTree->ConstructWidget<UBorder>();
+                bool bCover = (X==2 && Y==1)||(X==4 && Y==2)||(X==1 && Y==3);
+                const FLinearColor Fill = bCover ? Style.Cover*1.75f : ((X+Y)%2 ? Style.FloorB : Style.FloorA);
+                Tile->SetBrush(FSlateRoundedBoxBrush(Fill,1.f,bCover?Style.Accent:Style.Grid*0.5f,bCover?2.f:0.7f));
+                USizeBox *Box = WidgetTree->ConstructWidget<USizeBox>();
+                Box->SetHeightOverride(17.f);
+                Box->SetWidthOverride(24.f);
+                Tile->SetContent(Box);
+                UHorizontalBoxSlot *LayoutSlot = Line->AddChildToHorizontalBox(Tile);
+                LayoutSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                LayoutSlot->SetPadding(FMargin(1.f,0.f));
+            }
+        }
+        Row(Card,Preview,4.f);
+        Row(Card,Text(Descriptions[I],13,TextSecondary),6.f);
+        Column(Themes,Button);
+        ThemeButtons.Add(Button);
+    }
+    ThemeButtons[0]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnIndustrial);
+    ThemeButtons[1]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnHolographic);
+    ThemeButtons[2]->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnArcade);
+    SelectionSummary = Text(TEXT(""),18,AccentCyan);
+    Row(Layout,SelectionSummary,12.f);
+    UHorizontalBox *Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
+    Row(Layout,Actions,7.f);
+    UButton *Back = WidgetTree->ConstructWidget<UButton>();
+    Back->SetContent(Text(TEXT("BACK"),20,TextPrimary,true));
+    Back->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnBack);
+    Column(Actions,Back);
+    UButton *Start = WidgetTree->ConstructWidget<UButton>();
+    Start->SetContent(Text(TEXT("START MATCH  >>"),20,TextPrimary,true));
+    Start->OnClicked.AddUniqueDynamic(this,&UAWArenaSelectionScreen::OnStart);
+    Column(Actions,Start);
+    auto Apply = [](UButton *Button,FLinearColor Tone)
+    {
+        FButtonStyle S = Button->GetStyle();
+        S.SetNormal(FSlateRoundedBoxBrush(FMath::Lerp(Panel,Tone,0.2f),3.f,Tone,2.f));
+        S.SetHovered(FSlateRoundedBoxBrush(FMath::Lerp(Panel,Tone,0.32f),3.f,Tone,2.f));
+        S.SetPressed(FSlateRoundedBoxBrush(FMath::Lerp(Panel,Tone,0.44f),3.f,Tone,2.f));
+        Button->SetStyle(S);
+    };
+    Apply(Back,Separator);
+    Apply(Start,AccentCyan);
+}
+void UAWArenaSelectionScreen::UpdateSelection()
+{
+    if (!bSelectorBuilt)
+        return;
+    using namespace AWUIColors;
+    auto StyleButton = [](UButton *Button, bool bSelected, FLinearColor Tone)
+    {
+        FButtonStyle S = Button->GetStyle();
+        const FLinearColor Fill = bSelected ? FMath::Lerp(Panel,Tone,0.18f) : Panel;
+        S.SetNormal(FSlateRoundedBoxBrush(Fill,3.f,bSelected ? Tone : Separator,bSelected?3.f:1.f));
+        S.SetHovered(FSlateRoundedBoxBrush(FMath::Lerp(Panel,Tone,0.16f),3.f,Tone,2.f));
+        S.SetPressed(FSlateRoundedBoxBrush(FMath::Lerp(Panel,Tone,0.27f),3.f,Tone,2.f));
+        Button->SetStyle(S);
+    };
+    const FLinearColor Tones[] = {AccentAmber,AccentCyan,AccentMagenta};
+    for (int32 I=0;I<SizeButtons.Num();++I)
+        StyleButton(SizeButtons[I],I==static_cast<int32>(SelectedSize),AccentCyan);
+    for (int32 I=0;I<ThemeButtons.Num();++I)
+        StyleButton(ThemeButtons[I],I==static_cast<int32>(SelectedTheme),Tones[I]);
+    const TCHAR *Names[] = {TEXT("INDUSTRIAL HANGAR"),TEXT("HOLOGRAPHIC TERMINAL"),TEXT("ARCADE ARENA")};
+    const FIntPoint Size = GetArenaGridSize(SelectedSize);
+    SelectionSummary->SetText(FText::FromString(FString::Printf(TEXT("%d x %d  //  %s"),Size.X,Size.Y,Names[static_cast<int32>(SelectedTheme)])));
+}
+void UAWArenaSelectionScreen::SelectSize(EAWArenaSize Size) { SelectedSize=Size; UpdateSelection(); }
+void UAWArenaSelectionScreen::SelectTheme(EAWArenaTheme Theme) { SelectedTheme=Theme; UpdateSelection(); }
+void UAWArenaSelectionScreen::OnCompact() { SelectSize(EAWArenaSize::Compact); }
+void UAWArenaSelectionScreen::OnStandard() { SelectSize(EAWArenaSize::Standard); }
+void UAWArenaSelectionScreen::OnExpanded() { SelectSize(EAWArenaSize::Expanded); }
+void UAWArenaSelectionScreen::OnIndustrial() { SelectTheme(EAWArenaTheme::Industrial); }
+void UAWArenaSelectionScreen::OnHolographic() { SelectTheme(EAWArenaTheme::Holographic); }
+void UAWArenaSelectionScreen::OnArcade() { SelectTheme(EAWArenaTheme::Arcade); }
+void UAWArenaSelectionScreen::OnStart() { BroadcastAction(EAWUIAction::ArenaStart); }
 void UAWArenaSelectionScreen::OnBack() { BroadcastAction(EAWUIAction::BackToDifficulty); }
 
 void UAWProgrammingPanelWidget::NativeConstruct()

@@ -137,6 +137,9 @@ namespace Automata
         for (uint16_t Index = 0; Index < lenB; ++Index)
             out.push_back(static_cast<uint8_t>(data.commandsB[Index]));
 
+        if (data.version >= ReplayVersion)
+            out.push_back(data.arenaTheme <= 2 ? data.arenaTheme : 0);
+
         // CRC.
         uint32_t crc = Crc32(out.data(), out.size());
         WriteU32(out, crc);
@@ -169,7 +172,7 @@ namespace Automata
 
         result.data.version = ReadU16(p);
         p += 2;
-        if (result.data.version != ReplayVersion)
+        if (result.data.version != ReplayVersion && result.data.version != LegacyReplayVersion)
         {
             result.error = ReplayError::VersionMismatch;
             return result;
@@ -288,6 +291,18 @@ namespace Automata
         }
         p += lenB;
         remaining -= lenB;
+
+        if (result.data.version == ReplayVersion)
+        {
+            if (remaining < 5)
+            {
+                result.error = ReplayError::Truncated;
+                return result;
+            }
+            const uint8_t Theme = *p++;
+            result.data.arenaTheme = Theme <= 2 ? Theme : 0;
+            --remaining;
+        }
 
         // CRC.
         if (remaining < 4)

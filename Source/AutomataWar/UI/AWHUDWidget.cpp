@@ -287,14 +287,12 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
     case EAWUIAction::DifficultyHard:
         OnDifficultySelected(EAWDifficulty::Hard);
         break;
-    case EAWUIAction::ArenaCompact:
-        OnStartMatch(EAWArenaSize::Compact);
-        break;
-    case EAWUIAction::ArenaStandard:
-        OnStartMatch(EAWArenaSize::Standard);
-        break;
-    case EAWUIAction::ArenaExpanded:
-        OnStartMatch(EAWArenaSize::Expanded);
+    case EAWUIAction::ArenaStart:
+        if (ArenaSelectionScreenWidget)
+        {
+            PendingTheme = ArenaSelectionScreenWidget->GetTheme();
+            OnStartMatch(ArenaSelectionScreenWidget->GetArenaSize());
+        }
         break;
     case EAWUIAction::BackToDifficulty:
         ShowScreen(EAWScreen::Difficulty);
@@ -581,9 +579,9 @@ void UAWHUDWidget::OnStartMatch(EAWArenaSize ArenaSize)
     if (UAWGameSubsystem *Sub = GetSubsystem())
     {
         if (bSinglePlayer)
-            Sub->StartSinglePlayerMatch(PendingDifficulty, ArenaSize);
+            Sub->StartSinglePlayerMatch(PendingDifficulty, ArenaSize, PendingTheme);
         else
-            Sub->StartLocalMatch(PendingDifficulty, ArenaSize);
+            Sub->StartLocalMatch(PendingDifficulty, ArenaSize, PendingTheme);
     }
 }
 
@@ -591,7 +589,7 @@ void UAWHUDWidget::StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaS
 {
     bSinglePlayer = false;
     if (UAWGameSubsystem *Sub = GetSubsystem())
-        Sub->StartLocalMatch(Difficulty, ArenaSize);
+        Sub->StartLocalMatch(Difficulty, ArenaSize, PendingTheme);
 }
 
 void UAWHUDWidget::OnHostLAN()
@@ -810,7 +808,7 @@ void UAWHUDWidget::InitializePlanningArenaFromGameState()
     Config.initialState = ArenaState;
     TArray<Automata::CellType> Grid;
     Grid.Append(ArenaState.grid.data(), static_cast<int32>(ArenaState.grid.size()));
-    Renderer->InitializeArena(Config, Grid, {});
+    Renderer->InitializeArena(Config, Grid, {}, GS->ResolvedRound.ArenaTheme);
 
     Automata::StepSnapshot Snapshot;
     Snapshot.step = INDEX_NONE;
@@ -874,7 +872,7 @@ bool UAWHUDWidget::InitializeReplay(const FAWResolvedRound &Round)
         TArray<Automata::SimEvent> Events;
         for (const Automata::SimEvent &Event : ReplayController->GetEventsInRange(0, ReplayController->GetTotalSteps()))
             Events.Add(Event);
-        Renderer->InitializeArena(ReplayController->GetConfig(), Grid, Events);
+        Renderer->InitializeArena(ReplayController->GetConfig(), Grid, Events, Round.ArenaTheme);
     }
 
     UpdateArenaFromReplay();

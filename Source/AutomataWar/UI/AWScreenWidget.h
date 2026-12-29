@@ -32,6 +32,7 @@ enum class EAWUIAction : uint8
     ArenaCompact,
     ArenaStandard,
     ArenaExpanded,
+    ArenaStart,
     BackToDifficulty,
     LocalMatch,
     HostLAN,
@@ -162,10 +163,33 @@ class AUTOMATAWAR_API UAWArenaSelectionScreen : public UAWScreenWidget
     GENERATED_BODY()
 
 public:
-    /** Bind arena choices and the difficulty-navigation button. */
     virtual void NativeConstruct() override;
+    EAWArenaSize GetArenaSize() const { return SelectedSize; }
+    EAWArenaTheme GetTheme() const { return SelectedTheme; }
+    void SelectTheme(EAWArenaTheme Theme);
+    void SelectSize(EAWArenaSize Size);
 
 private:
+    void BuildSelector();
+    void UpdateSelection();
+    UFUNCTION()
+    void OnIndustrial();
+    UFUNCTION()
+    void OnHolographic();
+    UFUNCTION()
+    void OnArcade();
+    UFUNCTION()
+    void OnStart();
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UButton>> SizeButtons;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UButton>> ThemeButtons;
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> SelectionSummary;
+    EAWArenaSize SelectedSize = EAWArenaSize::Standard;
+    EAWArenaTheme SelectedTheme = EAWArenaTheme::Industrial;
+    bool bSelectorBuilt = false;
+
     /** Select the half-dimension compact arena. */
     UFUNCTION()
     void OnCompact();

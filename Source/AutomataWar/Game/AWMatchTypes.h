@@ -49,6 +49,15 @@ enum class EAWArenaSize : uint8
     Expanded UMETA(DisplayName = "Expanded 32 x 32")
 };
 
+/** Presentation only: never changes procedural generation or simulation rules. */
+UENUM(BlueprintType)
+enum class EAWArenaTheme : uint8
+{
+    Industrial UMETA(DisplayName = "Industrial Hangar"),
+    Holographic UMETA(DisplayName = "Holographic Terminal"),
+    Arcade UMETA(DisplayName = "Arcade Arena")
+};
+
 /** Return the canonical grid dimensions for a selectable arena size. */
 inline FIntPoint GetArenaGridSize(EAWArenaSize ArenaSize)
 {
@@ -140,6 +149,10 @@ struct FAWResolvedRound
     /** Tank slot whose complete command queue executes first. */
     UPROPERTY(BlueprintReadOnly)
     int32 StartingSlot = INDEX_NONE;
+
+    /** Non-simulation presentation metadata, preserved for replay. */
+    UPROPERTY(BlueprintReadOnly)
+    EAWArenaTheme ArenaTheme = EAWArenaTheme::Industrial;
 
     /** Deterministic simulation seed for arena generation and replay. */
     UPROPERTY(BlueprintReadOnly)

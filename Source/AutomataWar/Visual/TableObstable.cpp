@@ -41,7 +41,7 @@ ATableObstable::ATableObstable()
     HealthWidget->SetDrawSize(FVector2D(90.f, 10.f));
     HealthWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-    ObstacleMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Cover);
+    ObstacleMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Robot);
     ExplosionEffect = LoadObject<UNiagaraSystem>(nullptr, AWVisualAssets::NS_Destruction);
 }
 
@@ -58,7 +58,7 @@ void ATableObstable::BeginPlay()
     RefreshHealthWidget();
 }
 
-void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant)
+void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme, FLinearColor BorderColor, FLinearColor AccentColor)
 {
     CellIndex = InCellIndex;
 
@@ -68,7 +68,11 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
         FVector(0.88f, 0.48f, 0.52f),
         FVector(0.48f, 0.88f, 0.52f),
         FVector(0.62f, 0.62f, 0.72f)};
-    const FVector &Scale = VariantScales[VisualVariant];
+    FVector Scale = VariantScales[VisualVariant];
+    if (Theme == EAWArenaTheme::Holographic)
+        Scale.Z *= 0.65f;
+    else if (Theme == EAWArenaTheme::Arcade)
+        Scale = FVector(0.76f,0.76f,0.58f + 0.08f*(VisualVariant%2));
     ObstacleMesh->SetRelativeScale3D(Scale);
     ObstacleMesh->SetRelativeLocation(FVector(0.f, 0.f, Scale.Z * 50.f));
     HealthWidget->SetRelativeLocation(FVector(0.f, 0.f, Scale.Z * 100.f + 20.f));
@@ -78,7 +82,12 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
         ObstacleMesh->SetMaterial(0, ObstacleMaterial);
         DynamicMaterial = ObstacleMesh->CreateDynamicMaterialInstance(0);
         if (DynamicMaterial)
-            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), InColor);
+        {
+            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"),InColor * 0.24f);
+            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
+            DynamicMaterial->SetScalarParameterValue(TEXT("Roughness"),0.82f);
+            DynamicMaterial->SetScalarParameterValue(TEXT("Metallic"),0.12f);
+        }
     }
 
     const float X = Scale.X * 50.f, Y = Scale.Y * 50.f, Z = Scale.Z * 100.f + 0.8f;
@@ -92,8 +101,16 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
         const float P = -X*0.45f + I*X*0.36f;
         Slots.Rect(P-1.8f, -Y*0.46f, P+1.8f, Y*0.46f, Z);
     }
-    Border.Apply(PanelTrim, 0, AWRetro::Amber, 0.57f, 0.88f);
-    Slots.Apply(PanelTrim, 1, AWRetro::Cyan, 0.40f, 0.8f);
+    PanelTrim->ClearAllMeshSections();
+    if (Theme == EAWArenaTheme::Arcade)
+    {
+        for (int32 I=0;I<3;++I)
+            for (int32 J=0;J<3;++J)
+                if ((I+J)%2 == 0)
+                    Slots.Rect(-X+9.f+I*16.f,-Y+9.f+J*16.f,-X+17.f+I*16.f,-Y+17.f+J*16.f,Z+0.2f);
+    }
+    Border.Apply(PanelTrim, 0, BorderColor, Theme == EAWArenaTheme::Holographic ? 0.18f : 0.13f, 0.88f);
+    Slots.Apply(PanelTrim, 1, AccentColor, Theme == EAWArenaTheme::Industrial ? 0.06f : 0.14f, 0.8f);
     ResetHealth();
 }
 

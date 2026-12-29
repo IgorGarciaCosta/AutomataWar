@@ -12,6 +12,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "AutomataWar/Core/Sim/AutomataSimulation.h"
+#include "AWArenaTheme.h"
 #include "AWArenaRenderer.generated.h"
 
 class UProceduralMeshComponent;
@@ -39,7 +40,7 @@ public:
     virtual void BeginPlay() override;
     /** Initialize the grid and cover visuals from a sim config. */
     void InitializeArena(const Automata::SimConfig &Config, const TArray<Automata::CellType> &Grid,
-                         const TArray<Automata::SimEvent> &Events);
+                         const TArray<Automata::SimEvent> &Events, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     /** Set the current step snapshot for interpolation display. */
     void SetSnapshot(const Automata::StepSnapshot &Snapshot);
@@ -112,6 +113,11 @@ protected:
     TObjectPtr<UProceduralMeshComponent> RetroGrid;
 
     void BuildRetroGrid(int32 Width, int32 Height);
+
+    UPROPERTY(EditDefaultsOnly, Category = "Arena|Presentation")
+    TMap<EAWArenaTheme, TObjectPtr<UAWArenaThemeAsset>> ThemeOverrides;
+    EAWArenaTheme ActiveTheme = EAWArenaTheme::Industrial;
+    FAWArenaThemeStyle ActiveStyle;
 
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
     TObjectPtr<UExponentialHeightFogComponent> RetroFog;

@@ -40,10 +40,10 @@ public:
 
     /** Reset the standalone world with the selected difficulty and arena. */
     void BeginLocalMatch(EAWDifficulty Difficulty = EAWDifficulty::Normal,
-                         EAWArenaSize ArenaSize = EAWArenaSize::Standard);
+                         EAWArenaSize ArenaSize = EAWArenaSize::Standard, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     /** Reset the standalone world and assign slot 1 to the selected AI planner. */
-    void BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize);
+    void BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     /**
      * @brief Handle a command-list submission for a given slot.

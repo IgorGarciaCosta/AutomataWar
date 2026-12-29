@@ -391,6 +391,7 @@ bool FCommandReplayRoundTrip::RunTest(const FString &Parameters)
 {
     Automata::ReplayData Data;
     Data.seed = 42;
+    Data.arenaTheme = 2;
     Data.startingRobot = 1;
     Data.initialActionPointsA = 37;
     Data.initialActionPointsB = 81;
@@ -409,6 +410,11 @@ bool FCommandReplayRoundTrip::RunTest(const FString &Parameters)
     const Automata::ReplayDecodeResult Decoded = Automata::DecodeReplay(Encoded);
     TestTrue(TEXT("Replay decodes"), Decoded.Ok());
     TestEqual(TEXT("Seed survives"), Decoded.data.seed, Data.seed);
+    TestEqual(TEXT("Visual theme survives"), Decoded.data.arenaTheme, uint8_t(2));
+    Data.version = Automata::LegacyReplayVersion;
+    const Automata::ReplayDecodeResult Legacy = Automata::DecodeReplay(Automata::EncodeReplay(Data));
+    TestTrue(TEXT("Version 9 replay still decodes"), Legacy.Ok());
+    TestEqual(TEXT("Legacy visual default"), Legacy.data.arenaTheme, uint8_t(0));
     TestEqual(TEXT("Starting robot survives"), Decoded.data.startingRobot, 1);
     TestEqual(TEXT("P1 initial AP survives"), Decoded.data.initialActionPointsA, Data.initialActionPointsA);
     TestEqual(TEXT("P2 initial AP survives"), Decoded.data.initialActionPointsB, Data.initialActionPointsB);

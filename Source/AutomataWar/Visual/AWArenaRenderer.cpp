@@ -71,8 +71,15 @@ void AAWArenaRenderer::BeginPlay()
 
 void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
                                        const TArray<Automata::CellType> &Grid,
-                                       const TArray<Automata::SimEvent> &Events)
+                                       const TArray<Automata::SimEvent> &Events, EAWArenaTheme Theme)
 {
+    ActiveTheme = Theme;
+    ActiveStyle = UAWArenaThemeAsset::DefaultStyle(Theme);
+    if (const TObjectPtr<UAWArenaThemeAsset> *Override = ThemeOverrides.Find(Theme))
+        if (*Override)
+            ActiveStyle = (*Override)->Style;
+    RetroFog->SetFogInscatteringColor(ActiveStyle.Fog);
+    RetroFog->SetFogMaxOpacity(Theme == EAWArenaTheme::Holographic ? 0.025f : 0.05f);
     ClearAllPlanProjections();
     ArenaGridWidth = Config.gridWidth;
     InitialObstacleHealth = Config.initialState.obstacleHealth;
@@ -105,7 +112,8 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
                                                      Automata::DefaultGridHeight * CellSize * 0.5f, 0.f);
     const float WidthRatio = static_cast<float>(Width) / Automata::DefaultGridWidth;
     const float HeightRatio = static_cast<float>(Height) / Automata::DefaultGridHeight;
-    UMaterialInterface *Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Cover);
+    UMaterialInterface *Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaThemeDeck);
+    if (!Industrial) Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Robot);
 
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
@@ -172,7 +180,10 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
                         Mat = UMaterialInstanceDynamic::Create(Industrial, Mesh);
                         Mesh->SetMaterial(Slot, Mat);
                     }
-                    Mat->SetVectorParameterValue(TEXT("BaseColor"), AWRetro::Steel * (Actor->ActorHasTag(ArenaGroundTag) ? 0.5f : 1.f));
+                    Mat->SetVectorParameterValue(TEXT("BaseColor"), ActiveStyle.Surround * 0.65f);
+                    Mat->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
+                    Mat->SetScalarParameterValue(TEXT("Roughness"),0.96f);
+                    Mat->SetScalarParameterValue(TEXT("Metallic"),0.0f);
                 }
             }
         }
@@ -282,56 +293,33 @@ void AAWArenaRenderer::ClearAllPlanProjections()
 
 void AAWArenaRenderer::BuildFloorGrid(int32 Width, int32 Height)
 {
-    TArray<FVector> Vertices;
-    TArray<int32> Triangles;
-    TArray<FVector> Normals;
-    TArray<FVector2D> UVs;
-    TArray<FColor> Colors;
-
-    const float CellSize = AWVisualConfig::CellSize;
-    const float Gap = AWVisualConfig::GridGap;
-
+    FloorMesh->ClearAllMeshSections();
+    const float Cell = AWVisualConfig::CellSize;
+    const float Gap = ActiveTheme == EAWArenaTheme::Industrial ? 1.25f : 0.5f;
+    AWRetro::FPanels Tiles[2];
     for (int32 Y = 0; Y < Height; ++Y)
-    {
         for (int32 X = 0; X < Width; ++X)
+            Tiles[(X+Y)%2].Rect(X*Cell+Gap,Y*Cell+Gap,(X+1)*Cell-Gap,(Y+1)*Cell-Gap,AWVisualConfig::FloorZ+0.3f);
+    UMaterialInterface *Deck = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaThemeDeck);
+    if (!Deck) Deck = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Robot);
+    for (int32 I = 0; I < 2; ++I)
+    {
+        AWRetro::FPanels &P = Tiles[I];
+        // Unreal front-face winding for upward-facing opaque tiles.
+        for (int32 T=0; T<P.Triangles.Num(); T+=3)
+            Swap(P.Triangles[T+1],P.Triangles[T+2]);
+        FloorMesh->CreateMeshSection(I,P.Vertices,P.Triangles,P.Normals,P.UVs,P.Colors,TArray<FProcMeshTangent>(),false);
+        if (Deck)
         {
-            int32 BaseIdx = Vertices.Num();
-            float X0 = X * CellSize;
-            float Y0 = Y * CellSize;
-
-            Vertices.Add(FVector(X0 + Gap, Y0 + Gap, AWVisualConfig::FloorZ));
-            Vertices.Add(FVector(X0 + CellSize - Gap, Y0 + Gap, AWVisualConfig::FloorZ));
-            Vertices.Add(FVector(X0 + CellSize - Gap, Y0 + CellSize - Gap, AWVisualConfig::FloorZ));
-            Vertices.Add(FVector(X0 + Gap, Y0 + CellSize - Gap, AWVisualConfig::FloorZ));
-
-            Triangles.Add(BaseIdx);
-            Triangles.Add(BaseIdx + 1);
-            Triangles.Add(BaseIdx + 2);
-            Triangles.Add(BaseIdx);
-            Triangles.Add(BaseIdx + 2);
-            Triangles.Add(BaseIdx + 3);
-
-            for (int32 i = 0; i < 4; ++i)
-                Normals.Add(FVector::UpVector);
-            UVs.Add(FVector2D(0, 0));
-            UVs.Add(FVector2D(1, 0));
-            UVs.Add(FVector2D(1, 1));
-            UVs.Add(FVector2D(0, 1));
-
-            // Checkerboard pattern: dark neutral with luminous grid lines
-            bool bDark = ((X + Y) % 2 == 0);
-            FColor CellColor = bDark ? FColor(1, 2, 3) : FColor(2, 3, 4);
-            for (int32 i = 0; i < 4; ++i)
-                Colors.Add(CellColor);
+            UMaterialInstanceDynamic *Mat = UMaterialInstanceDynamic::Create(Deck, FloorMesh);
+            Mat->SetVectorParameterValue(TEXT("BaseColor"), (I == 0 ? ActiveStyle.FloorA : ActiveStyle.FloorB)*0.68f);
+            Mat->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
+            Mat->SetScalarParameterValue(TEXT("Roughness"),0.94f);
+            Mat->SetScalarParameterValue(TEXT("Metallic"),0.f);
+            FloorMesh->SetMaterial(I, Mat);
         }
     }
 
-    FloorMesh->CreateMeshSection(0, Vertices, Triangles, Normals, UVs, Colors, TArray<FProcMeshTangent>(), false);
-    UMaterialInterface *ArenaMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_RetroDeck);
-    if (!ArenaMaterial)
-        ArenaMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaCell);
-    if (ArenaMaterial)
-        FloorMesh->SetMaterial(0, ArenaMaterial);
 }
 
 void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
@@ -344,13 +332,13 @@ void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
     for (int32 X = 0; X <= Width; ++X)
     {
         const float P = X * Cell;
-        const float Half = X % 5 == 0 ? 1.35f : 0.65f;
+        const float Half = ActiveStyle.GridHalfWidth * (X % 4 == 0 ? 1.65f : 1.f);
         Grid.Rect(P-Half, 0.f, P+Half, H, Z);
     }
     for (int32 Y = 0; Y <= Height; ++Y)
     {
         const float P = Y * Cell;
-        const float Half = Y % 5 == 0 ? 1.35f : 0.65f;
+        const float Half = ActiveStyle.GridHalfWidth * (Y % 4 == 0 ? 1.65f : 1.f);
         Grid.Rect(0.f, P-Half, W, P+Half, Z);
     }
     // Double outer rail with restrained amber telemetry ticks at each cell.
@@ -387,10 +375,45 @@ void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
         Deck.Rect(-42.f,P+5.f,-30.f,P+Cell-5.f,Z);
         Deck.Rect(W+30.f,P+5.f,W+42.f,P+Cell-5.f,Z);
     }
-    Grid.Apply(RetroGrid, 0, AWRetro::Phosphor, 0.38f, 0.75f);
-    Edge.Apply(RetroGrid, 1, AWRetro::Amber, 1.25f);
-    Markers.Apply(RetroGrid, 2, AWRetro::Magenta, 1.5f);
-    Deck.Apply(RetroGrid, 3, AWRetro::Cyan, 0.16f, 0.8f);
+    AWRetro::FPanels Motif;
+    if (ActiveTheme == EAWArenaTheme::Industrial)
+    {
+        // Inset hazard blocks on the non-playable perimeter.
+        for (int32 X = 0; X < Width; ++X)
+        {
+            const float P = X*Cell;
+            for (int32 I = 0; I < 3; ++I)
+            {
+                Motif.Rect(P+12.f+I*25.f,-39.f,P+25.f+I*25.f,-31.f,Z+0.2f);
+                Motif.Rect(P+12.f+I*25.f,H+31.f,P+25.f+I*25.f,H+39.f,Z+0.2f);
+            }
+        }
+    }
+    else if (ActiveTheme == EAWArenaTheme::Holographic)
+    {
+        for (int32 Y=0;Y<=Height;Y+=2)
+            for (int32 X=0;X<=Width;X+=2)
+                Motif.Rect(X*Cell-2.4f,Y*Cell-2.4f,X*Cell+2.4f,Y*Cell+2.4f,Z+0.2f);
+    }
+    else
+    {
+        // Pixel blocks, spaced in alternating patterns outside the board.
+        for (int32 X=0;X<Width;++X)
+            for (int32 I=0;I<4;++I)
+            {
+                const float P=X*Cell+8.f+I*22.f;
+                if ((X+I)%2==0)
+                {
+                    Motif.Rect(P,-42.f,P+13.f,-28.f,Z+0.2f);
+                    Motif.Rect(P,H+28.f,P+13.f,H+42.f,Z+0.2f);
+                }
+            }
+    }
+    Grid.Apply(RetroGrid,0,ActiveStyle.Grid,ActiveStyle.GridIntensity*0.28f,0.85f);
+    Edge.Apply(RetroGrid,1,ActiveStyle.Border,ActiveStyle.BorderIntensity*0.48f);
+    Markers.Apply(RetroGrid,2,ActiveStyle.Accent,ActiveStyle.BorderIntensity*0.48f);
+    Deck.Apply(RetroGrid,3,ActiveStyle.Surround,0.22f,0.8f);
+    Motif.Apply(RetroGrid,4,ActiveStyle.Accent,ActiveStyle.BorderIntensity*0.28f,0.9f);
 }
 
 void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray<Automata::CellType> &Grid)
@@ -418,30 +441,15 @@ void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray
                 FVector Pos = GridToWorld(X, Y);
                 Pos.Z = AWVisualConfig::FloorZ;
 
-                // Cycle through four tones so adjacent obstacles remain distinct.
-                FLinearColor CoverColor;
-                switch (CoverIdx % 4)
-                {
-                case 0:
-                    CoverColor = FLinearColor(0.15f, 0.085f, 0.035f);
-                    break;
-                case 1:
-                    CoverColor = FLinearColor(0.035f, 0.13f, 0.15f);
-                    break;
-                case 2:
-                    CoverColor = FLinearColor(0.12f, 0.045f, 0.10f);
-                    break;
-                default:
-                    CoverColor = FLinearColor(0.045f, 0.115f, 0.075f);
-                    break;
-                }
+                const float Variant = 0.78f + (CoverIdx%4)*0.15f;
+                const FLinearColor CoverColor = ActiveStyle.Cover * Variant;
 
                 FActorSpawnParameters SpawnParameters;
                 SpawnParameters.Owner = this;
                 SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
                 if (ATableObstable *Obstacle = GetWorld()->SpawnActor<ATableObstable>(ObstacleClass, Pos, FRotator::ZeroRotator, SpawnParameters))
                 {
-                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx);
+                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent);
                     Obstacles.Add(CellIdx, Obstacle);
                 }
 

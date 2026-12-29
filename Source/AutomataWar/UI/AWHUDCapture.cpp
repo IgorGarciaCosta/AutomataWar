@@ -42,6 +42,20 @@ void UAWHUDWidget::RunCaptureMode()
         PendingDifficulty = EAWDifficulty::Normal;
         OnStartMatch(EAWArenaSize::Expanded);
     }
+    else if (CaptureMode.StartsWith(TEXT("Theme"), ESearchCase::IgnoreCase))
+    {
+        OnLocalMatch();
+        OnDifficultySelected(EAWDifficulty::Normal);
+        if (ArenaSelectionScreenWidget)
+        {
+            ArenaSelectionScreenWidget->SelectSize(EAWArenaSize::Standard);
+            const EAWArenaTheme Theme = CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic :
+                CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade : EAWArenaTheme::Industrial;
+            ArenaSelectionScreenWidget->SelectTheme(Theme);
+            if (!CaptureMode.Contains(TEXT("Selection")))
+                OnScreenAction(EAWUIAction::ArenaStart);
+        }
+    }
     else if (CaptureMode.Equals(TEXT("Difficulty"), ESearchCase::IgnoreCase))
     {
         OnSinglePlayerNav();

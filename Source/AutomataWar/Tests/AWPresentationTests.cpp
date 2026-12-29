@@ -17,6 +17,7 @@
 #include "AutomataWar/Visual/AWPlanVisualizationSubsystem.h"
 #include "AutomataWar/Visual/AWVisualTypes.h"
 #include "AutomataWar/Visual/AWRetroStyle.h"
+#include "AutomataWar/Visual/AWArenaTheme.h"
 #include "Materials/Material.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraEmitterHandle.h"
@@ -40,6 +41,22 @@ bool FRetroUITheme::RunTest(const FString &Parameters)
     TestTrue(TEXT("Amber team text contrast exceeds 4.5:1"), Contrast(AWUIColors::PlayerAccent(1), AWUIColors::Panel) >= 4.5f);
     return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArenaThemeChoice, "AutomataWar.Visual.ArenaTheme.IndependentPresets",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FArenaThemeChoice::RunTest(const FString &Parameters)
+{
+    const auto Industrial = UAWArenaThemeAsset::DefaultStyle(EAWArenaTheme::Industrial);
+    const auto Holographic = UAWArenaThemeAsset::DefaultStyle(EAWArenaTheme::Holographic);
+    const auto Arcade = UAWArenaThemeAsset::DefaultStyle(EAWArenaTheme::Arcade);
+    TestFalse(TEXT("Industrial and holographic floor palettes differ"), Industrial.FloorA.Equals(Holographic.FloorA));
+    TestFalse(TEXT("Arcade and holographic border palettes differ"), Arcade.Border.Equals(Holographic.Border));
+    TestEqual(TEXT("Standard grid is still 16 x 16"), GetArenaGridSize(EAWArenaSize::Standard), FIntPoint(16,16));
+    FAWResolvedRound Round;
+    Round.ArenaTheme = EAWArenaTheme::Arcade;
+    TestEqual(TEXT("Replay conversion preserves chosen theme"), MakeResolvedRound(MakeReplayData(Round)).ArenaTheme,EAWArenaTheme::Arcade);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetroPanelGeometry, "AutomataWar.Visual.Retro.PanelGeometry",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FRetroPanelGeometry::RunTest(const FString &Parameters)

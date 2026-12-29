@@ -35,11 +35,11 @@ public:
 
     /** Start a local hot-seat match with the selected difficulty and arena. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Local")
-    void StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize);
+    void StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     /** Start a local match with the selected AI difficulty and procedural arena size. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Local")
-    void StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize);
+    void StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     /** Advance to next round (local or host). */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Match")

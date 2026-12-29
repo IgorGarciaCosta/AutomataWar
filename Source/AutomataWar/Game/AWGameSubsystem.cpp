@@ -17,7 +17,7 @@ void UAWGameSubsystem::Deinitialize()
 
 // --- Local Match ------------------------------------------------------------
 
-void UAWGameSubsystem::StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize)
+void UAWGameSubsystem::StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
     UGameInstance *GI = GetGameInstance();
     if (!GI)
@@ -29,19 +29,19 @@ void UAWGameSubsystem::StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize Ar
 
     if (AAWGameMode *GM = World->GetAuthGameMode<AAWGameMode>())
     {
-        GM->BeginLocalMatch(Difficulty, ArenaSize);
+        GM->BeginLocalMatch(Difficulty, ArenaSize, Theme);
         return;
     }
 
     OnError.Broadcast(TEXT("Local match requires the Automata War arena."));
 }
 
-void UAWGameSubsystem::StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize)
+void UAWGameSubsystem::StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
     UWorld *World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
     if (AAWGameMode *GM = World ? World->GetAuthGameMode<AAWGameMode>() : nullptr)
     {
-        GM->BeginSinglePlayerMatch(Difficulty, ArenaSize);
+        GM->BeginSinglePlayerMatch(Difficulty, ArenaSize, Theme);
         return;
     }
 

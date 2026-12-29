@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "AutomataWar/Game/AWMatchTypes.h"
 #include "TableObstable.generated.h"
 
 class UMaterialInstanceDynamic;
@@ -25,7 +26,7 @@ public:
     virtual void OnConstruction(const FTransform &Transform) override;
 
     /** Configure the grid identity and deterministic visual variant selected by the arena renderer. */
-    void InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant);
+    void InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme = EAWArenaTheme::Industrial, FLinearColor BorderColor = FLinearColor(1.f,0.42f,0.065f), FLinearColor AccentColor = FLinearColor(0.07f,0.76f,0.92f));
 
     /** Apply replay-visible health when a projectile arrives or navigation restores a snapshot. */
     void SetHealth(int32 NewHealth);

@@ -37,13 +37,15 @@ namespace Automata
      *   [...]     commandsA bytes
      *   [N..N+1] commandsB length (uint16)
      *   [N+2..M] commandsB bytes
-     *   [M..M+3] CRC-32 of all preceding bytes
+     *   [M]      arena theme (v10 only; v9 defaults to Industrial)
+     *   [...]    CRC-32 of all preceding bytes
      */
     struct ReplayData
     {
         uint16_t version = ReplayVersion;
         uint64_t rulesetHash = RulesetHash;
         uint64_t seed = 0;
+        uint8_t arenaTheme = 0; // Presentation metadata.
         int32_t initialActionPointsA = InitialActionPoints;
         int32_t initialActionPointsB = InitialActionPoints;
         int32_t startingRobot = 0;

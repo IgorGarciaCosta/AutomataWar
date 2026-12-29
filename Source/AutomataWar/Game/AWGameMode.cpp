@@ -8,6 +8,8 @@
 #include "AutomataWar/Visual/AWSpectatorPawn.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY(LogAutomataNet);
 
@@ -64,7 +66,7 @@ void AAWGameMode::Logout(AController *Exiting)
     Super::Logout(Exiting);
 }
 
-void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize)
+void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
     bLocalMatch = true;
     bSinglePlayerMatch = false;
@@ -75,6 +77,11 @@ void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSi
     PersistentRoundState = {};
 
     MatchArenaSeed = static_cast<uint64>(FMath::Rand()) ^ (static_cast<uint64>(FMath::Rand()) << 32);
+#if !UE_BUILD_SHIPPING
+    FString CaptureSeed;
+    if (FParse::Value(FCommandLine::Get(), TEXT("AutomataCaptureSeed="), CaptureSeed))
+        MatchArenaSeed = FCString::Strtoui64(*CaptureSeed, nullptr, 10);
+#endif
     if (MatchArenaSeed == 0)
         MatchArenaSeed = 1;
 
@@ -99,6 +106,7 @@ void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSi
 
         FAWResolvedRound Round;
         Round.RoundNumber = 1;
+        Round.ArenaTheme = Theme;
         Round.StartingSlot = ChooseRoundStartingSlot(
             Round.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
         Round.Seed = static_cast<int64>(MatchArenaSeed);
@@ -112,9 +120,9 @@ void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSi
     SetPhase(EAWMatchPhase::Programming);
 }
 
-void AAWGameMode::BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize)
+void AAWGameMode::BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
-    BeginLocalMatch(Difficulty, ArenaSize);
+    BeginLocalMatch(Difficulty, ArenaSize, Theme);
     bSinglePlayerMatch = true;
     AIDifficulty = Difficulty;
 }
@@ -366,6 +374,7 @@ void AAWGameMode::AdvanceToNextRound()
 
     FAWResolvedRound NextRound;
     NextRound.RoundNumber = GS->ResolvedRound.RoundNumber + 1;
+    NextRound.ArenaTheme = GS->ResolvedRound.ArenaTheme;
     NextRound.StartingSlot = ChooseRoundStartingSlot(
         NextRound.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
     NextRound.Seed = static_cast<int64>(MatchArenaSeed);

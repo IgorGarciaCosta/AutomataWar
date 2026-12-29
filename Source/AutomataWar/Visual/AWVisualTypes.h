@@ -14,6 +14,7 @@ namespace AWVisualAssets
 {
     // ─── Materials ───────────────────────────────────────────────────────────
     inline const TCHAR *M_ArenaCell = TEXT("/Game/Art/Materials/M_ArenaCell.M_ArenaCell");
+    inline const TCHAR *M_ArenaThemeDeck = TEXT("/Game/Art/Materials/M_ArenaThemeDeck.M_ArenaThemeDeck");
     inline const TCHAR *M_RetroDeck = TEXT("/Game/Art/Materials/M_RetroDeck.M_RetroDeck");
     inline const TCHAR *M_Robot = TEXT("/Game/Art/Materials/M_Robot.M_Robot");
     inline const TCHAR *M_Cover = TEXT("/Game/Art/Materials/M_Cover.M_Cover");

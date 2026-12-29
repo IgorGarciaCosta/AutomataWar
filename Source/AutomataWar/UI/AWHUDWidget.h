@@ -241,4 +241,5 @@ private:
     bool bMatchResultPending = false;
     bool bSinglePlayer = false;
     EAWDifficulty PendingDifficulty = EAWDifficulty::Normal;
+    EAWArenaTheme PendingTheme = EAWArenaTheme::Industrial;
 };
