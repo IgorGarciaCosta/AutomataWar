@@ -32,6 +32,10 @@ void UAWHUDWidget::RunCaptureMode()
     {
         StartLocalMatch();
     }
+    else if (CaptureMode.Equals(TEXT("ProgrammingCompact"), ESearchCase::IgnoreCase))
+    {
+        StartLocalMatch(EAWDifficulty::Normal, EAWArenaSize::Compact);
+    }
     else if (CaptureMode.Equals(TEXT("ProgrammingExpanded"), ESearchCase::IgnoreCase))
     {
         bSinglePlayer = true;

@@ -82,12 +82,12 @@ void AAWTankActor::ApplyTankMaterial()
         DynamicMaterial = UMaterialInstanceDynamic::Create(RobotMaterial, this);
         if (bPlanProjection)
         {
-            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 2.5f);
+            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.15f);
         }
         else
         {
-            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), FMath::Lerp(AWRetro::Steel, PlayerColor, 0.32f));
-            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.12f);
+            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), FMath::Lerp(AWRetro::Steel * 0.12f, PlayerColor, 0.035f));
+            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.003f);
             DynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.72f);
             DynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.48f);
         }
@@ -129,8 +129,8 @@ void AAWTankActor::BuildArmourLights()
     const float CenterY = B.GetCenter().Y;
     Sensors.Rect(FrontX-Strip*2.f, CenterY-Size.Y*0.18f, FrontX+Strip, CenterY-Size.Y*0.08f, Z);
     Sensors.Rect(FrontX-Strip*2.f, CenterY+Size.Y*0.08f, FrontX+Strip, CenterY+Size.Y*0.18f, Z);
-    Indicators.Apply(ArmourLights, 0, PlayerColor, 2.8f);
-    Sensors.Apply(ArmourLights, 1, AWRetro::Amber, 1.7f);
+    Indicators.Apply(ArmourLights, 0, PlayerColor, 0.055f);
+    Sensors.Apply(ArmourLights, 1, AWRetro::Amber, 0.035f);
 }
 
 void AAWTankActor::ApplyIndicatorMaterial()
@@ -138,7 +138,7 @@ void AAWTankActor::ApplyIndicatorMaterial()
     if (UMaterialInterface *EffectMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Effect))
     {
         IndicatorMaterial = UMaterialInstanceDynamic::Create(EffectMaterial, this);
-        IndicatorMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 6.f);
+        IndicatorMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.25f);
         IndicatorMaterial->SetScalarParameterValue(TEXT("Opacity"), 0.85f);
         ActiveIndicator->SetMaterial(0, IndicatorMaterial);
     }
