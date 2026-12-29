@@ -15,6 +15,7 @@
 #include "AWArenaRenderer.generated.h"
 
 class UProceduralMeshComponent;
+class UExponentialHeightFogComponent;
 class AAWAPItemSpawner;
 class AAWTankActor;
 class ATableObstable;
@@ -105,6 +106,15 @@ protected:
 
     UPROPERTY(VisibleAnywhere, Category = "Arena")
     TObjectPtr<UProceduralMeshComponent> FloorMesh;
+
+    /** Decorative phosphor grid and industrial edge markings; no gameplay collision. */
+    UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
+    TObjectPtr<UProceduralMeshComponent> RetroGrid;
+
+    void BuildRetroGrid(int32 Width, int32 Height);
+
+    UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
+    TObjectPtr<UExponentialHeightFogComponent> RetroFog;
 
     /** Component owning transient projectiles, shields, VFX, lights, and spatial audio. */
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")

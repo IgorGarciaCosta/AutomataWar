@@ -10,6 +10,8 @@ No asset with unclear, non-commercial, or no-derivatives terms is included. Proj
 | ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `Content/UI/Fonts/F_AWMono.ttf`    | Roboto Mono variable regular (`RobotoMono[wght].ttf`) | Christian Robertson; Copyright 2015 The Roboto Mono Project Authors | [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/robotomono) | [SIL Open Font License 1.1](Licenses/OFL-1.1.txt) |
 | `Content/UI/Fonts/F_AWDisplay.ttf` | Rajdhani SemiBold                                     | Indian Type Foundry; Copyright (c) 2014 Indian Type Foundry         | [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/rajdhani)   | [SIL Open Font License 1.1](Licenses/OFL-1.1.txt) |
+| `Content/UI/Fonts/Oxanium-SemiBold.ttf` | Oxanium SemiBold | The Oxanium Project Authors | [Official Google Fonts upstream](https://github.com/googlefonts/oxanium/tree/a8f39e0c7118) | [OFL 1.1](Licenses/OFL-Oxanium.txt) |
+| `Content/UI/Fonts/ShareTechMono-Regular.ttf` | Share Tech Mono | Carrois Type Design, Ralph du Carrois | [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/sharetechmono) | [OFL 1.1](Licenses/OFL-ShareTechMono.txt) |
 
 ## Audio
 
@@ -93,6 +95,7 @@ The following project-authored assets are stored as Unreal content. Imported thi
 
 - `Content/Audio/Ambience/S_AWTerminalHum.uasset`
 - `Content/Art/Materials/M_ArenaCell.uasset`
+- `Content/Art/Materials/M_RetroDeck.uasset`
 - `Content/Art/Materials/M_Robot.uasset`
 - `Content/Art/Materials/M_Cover.uasset`
 - `Content/Art/Materials/M_Effect.uasset`

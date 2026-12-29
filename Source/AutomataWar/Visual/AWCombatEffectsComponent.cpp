@@ -7,6 +7,7 @@
 #include "AWArenaRenderer.h"
 #include "AWTankActor.h"
 #include "AWVisualTypes.h"
+#include "AWRetroStyle.h"
 #include "TableObstable.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "Components/PointLightComponent.h"
@@ -198,6 +199,9 @@ void UAWCombatEffectsComponent::ResetEffects()
             Beam->DestroyComponent();
     }
     Projectiles.Reset();
+    for (const auto &Burst : PixelBursts)
+        if (Burst.IsValid()) Burst->DestroyComponent();
+    PixelBursts.Reset();
 }
 
 void UAWCombatEffectsComponent::TriggerMuzzleFlash(AAWTankActor *Tank)
@@ -222,6 +226,7 @@ void UAWCombatEffectsComponent::TriggerMuzzleFlash(AAWTankActor *Tank)
 
 void UAWCombatEffectsComponent::TriggerImpact(FVector WorldPosition)
 {
+    SpawnPixelBurst(WorldPosition, AWRetro::Amber, 12, 28.f, 0.28f);
     UNiagaraSystem *System = LoadObject<UNiagaraSystem>(nullptr, AWVisualAssets::NS_Impact);
     if (System)
     {
@@ -238,6 +243,7 @@ void UAWCombatEffectsComponent::TriggerImpact(FVector WorldPosition)
 
 void UAWCombatEffectsComponent::TriggerDestruction(FVector WorldPosition)
 {
+    SpawnPixelBurst(WorldPosition, AWRetro::Magenta, 24, 52.f, 0.45f);
     UNiagaraSystem *System = LoadObject<UNiagaraSystem>(nullptr, AWVisualAssets::NS_Destruction);
     if (System)
     {
@@ -330,14 +336,13 @@ void UAWCombatEffectsComponent::SpawnProjectile(
     int32 Damage, bool bShielded)
 {
     AAWArenaRenderer *Renderer = GetRenderer();
-    UStaticMesh *Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     UStaticMesh *Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (!Renderer || !Sphere || !Cube)
+    if (!Renderer || !Cube)
         return;
 
     UStaticMeshComponent *Bolt = NewObject<UStaticMeshComponent>(Renderer);
     Bolt->SetupAttachment(Renderer->GetRootComponent());
-    Bolt->SetStaticMesh(Sphere);
+    Bolt->SetStaticMesh(Cube);
     Bolt->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Bolt->SetWorldScale3D(FVector(0.11f));
     Bolt->SetWorldLocation(Start);
@@ -354,7 +359,7 @@ void UAWCombatEffectsComponent::SpawnProjectile(
     if (UMaterialInterface *EffectMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Effect))
     {
         UMaterialInstanceDynamic *Material = UMaterialInstanceDynamic::Create(EffectMaterial, Renderer);
-        Material->SetVectorParameterValue(TEXT("EmissiveColor"), FLinearColor(8.f, 1.8f, 0.15f, 1.f));
+        Material->SetVectorParameterValue(TEXT("EmissiveColor"), AWRetro::Amber * 4.f);
         Material->SetScalarParameterValue(TEXT("Opacity"), 0.92f);
         Bolt->SetMaterial(0, Material);
         Beam->SetMaterial(0, Material);
@@ -401,6 +406,34 @@ void UAWCombatEffectsComponent::UpdateBeam(
         AWVisualConfig::ProjectileBeamThickness));
 }
 
+void UAWCombatEffectsComponent::SpawnPixelBurst(const FVector &Position, const FLinearColor &Color, int32 Count, float Radius, float Lifetime)
+{
+    AAWArenaRenderer *Renderer = GetRenderer();
+    if (!Renderer || !GetWorld())
+        return;
+    PixelBursts.RemoveAll([](const auto &Entry) { return !Entry.IsValid(); });
+    UProceduralMeshComponent *Mesh = NewObject<UProceduralMeshComponent>(Renderer);
+    Mesh->SetupAttachment(Renderer->GetRootComponent());
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Mesh->SetCastShadow(false);
+    Mesh->RegisterComponent();
+    Mesh->SetWorldLocation(Position + FVector(0, 0, 22.f));
+    AWRetro::FPanels Pixels;
+    for (int32 I = 0; I < Count; ++I)
+    {
+        const float Angle = 2.f * PI * I / Count;
+        const float R = Radius * (I % 2 == 0 ? 1.f : 0.68f);
+        const float X = FMath::GridSnap(FMath::Cos(Angle)*R, 4.f);
+        const float Y = FMath::GridSnap(FMath::Sin(Angle)*R, 4.f);
+        const float Size = 2.5f + (I % 3);
+        Pixels.Rect(X-Size, Y-Size, X+Size, Y+Size, 0.f);
+    }
+    Pixels.Apply(Mesh, 0, Color, 3.f);
+    PixelBursts.Add(Mesh);
+    ScheduleComponentDestruction(Mesh, Lifetime);
+}
+
 void UAWCombatEffectsComponent::SpawnTransientLight(
     FVector WorldPosition, float Intensity, float Radius, FColor Color, float Lifespan)
 {
@@ -431,5 +464,5 @@ void UAWCombatEffectsComponent::ScheduleComponentDestruction(
 void UAWCombatEffectsComponent::PlaySFX(const TCHAR *AssetPath, FVector Location)
 {
     if (USoundBase *Sound = LoadObject<USoundBase>(nullptr, AssetPath))
-        UGameplayStatics::PlaySoundAtLocation(GetWorld(), Sound, Location);
+        UGameplayStatics::PlaySoundAtLocation(GetWorld(), Sound, Location, 0.82f, 0.93f);
 }

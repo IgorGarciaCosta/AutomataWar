@@ -26,6 +26,23 @@ AAWIsometricCamera::AAWIsometricCamera()
     ArenaCapture->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
     ArenaCapture->bCaptureEveryFrame = true;
     ArenaCapture->bCaptureOnMovement = true;
+
+    // Restrained analogue glow: retain a sharp arena image and readable pieces.
+    FPostProcessSettings &PP = ArenaCapture->PostProcessSettings;
+    // A fixed exposure prevents the dark deck from being lifted into daylight grey.
+    PP.bOverride_AutoExposureMethod = true;
+    PP.AutoExposureMethod = AEM_Manual;
+    PP.bOverride_AutoExposureBias = true;
+    PP.AutoExposureBias = 0.f;
+    PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+    PP.AutoExposureApplyPhysicalCameraExposure = false;
+    PP.bOverride_BloomIntensity = true;
+    PP.BloomIntensity = 0.18f;
+    PP.bOverride_VignetteIntensity = true;
+    PP.VignetteIntensity = 0.16f;
+    PP.bOverride_ColorSaturation = true;
+    PP.ColorSaturation = FVector4(0.94f, 0.99f, 1.03f, 1.f);
+    ArenaCapture->PostProcessBlendWeight = 1.f;
 }
 
 void AAWIsometricCamera::FrameArena(int32 GridWidth, int32 GridHeight, float CellSize)

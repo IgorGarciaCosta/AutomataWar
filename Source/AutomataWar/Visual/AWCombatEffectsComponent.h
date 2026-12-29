@@ -14,6 +14,7 @@ class AAWArenaRenderer;
 class AAWTankActor;
 class UNiagaraComponent;
 class UStaticMeshComponent;
+class UProceduralMeshComponent;
 
 /**
  * Presentation component that translates deterministic combat events into transient effects.
@@ -65,6 +66,7 @@ private:
 
     /** Trigger layered destruction VFX or its light fallback at a world position. */
     void TriggerDestruction(FVector WorldPosition);
+    void SpawnPixelBurst(const FVector &Position, const FLinearColor &Color, int32 Count, float Radius, float Lifetime);
 
     /** Create or remove the energy sphere representing one tank's active shield. */
     void SetShieldActive(int32 RobotIndex, bool bActive);
@@ -112,6 +114,7 @@ private:
     Automata::StepSnapshot CurrentSnapshot;
     std::array<int32, 2> PresentedRobotHealth;
     TArray<FProjectileVisual> Projectiles;
+    TArray<TWeakObjectPtr<UProceduralMeshComponent>> PixelBursts;
     TWeakObjectPtr<UStaticMeshComponent> ShieldEffects[2];
     bool PendingFinalShieldState[2] = {false, false};
     bool bHasPendingFinalShieldState = false;

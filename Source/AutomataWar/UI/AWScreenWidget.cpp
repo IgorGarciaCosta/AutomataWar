@@ -1,5 +1,9 @@
 #include "AWScreenWidget.h"
 #include "AWTypewriterTextBlock.h"
+#include "Blueprint/WidgetTree.h"
+#include "Brushes/SlateColorBrush.h"
+#include "AWUITypes.h"
+#include "AWUITheme.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "Components/Button.h"
 #include "Components/ComboBoxString.h"
@@ -35,6 +39,12 @@ namespace
     {                                                                   \
         Button->OnClicked.AddUniqueDynamic(this, &Class::Handler);      \
     }
+
+void UAWScreenWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+    AWUITheme::Apply(WidgetTree, AWUIColors::AccentCyan);
+}
 
 void UAWMainMenuScreen::NativeConstruct()
 {
@@ -136,6 +146,8 @@ void UAWArenaSelectionScreen::OnBack() { BroadcastAction(EAWUIAction::BackToDiff
 void UAWProgrammingPanelWidget::NativeConstruct()
 {
     Super::NativeConstruct();
+    AccentColor = AWUIColors::PlayerAccent(PlayerIndex);
+    AWUITheme::Apply(WidgetTree, AccentColor);
     BIND_SCREEN_BUTTON("ProgrammingMoveButton", UAWProgrammingPanelWidget, OnMove);
     BIND_SCREEN_BUTTON("ProgrammingFireButton", UAWProgrammingPanelWidget, OnFire);
     BIND_SCREEN_BUTTON("ProgrammingTurnLeftButton", UAWProgrammingPanelWidget, OnTurnLeft);
@@ -155,6 +167,7 @@ void UAWProgrammingPanelWidget::NativeConstruct()
 void UAWProgrammingPanelWidget::SynchronizeProperties()
 {
     Super::SynchronizeProperties();
+    AccentColor = AWUIColors::PlayerAccent(PlayerIndex);
     if (ProgrammingPlayerTitle)
     {
         ProgrammingPlayerTitle->SetText(PlayerLabel);
@@ -165,9 +178,9 @@ void UAWProgrammingPanelWidget::SynchronizeProperties()
     if (ProgrammingCommandsTitle)
         ProgrammingCommandsTitle->SetColorAndOpacity(FSlateColor(AccentColor));
     if (ProgrammingSubmitButton)
-        ProgrammingSubmitButton->SetBackgroundColor(AccentColor);
+        ProgrammingSubmitButton->SetBackgroundColor(FLinearColor::White);
     if (ProgrammingReturnToPlanningButton)
-        ProgrammingReturnToPlanningButton->SetBackgroundColor(AccentColor);
+        ProgrammingReturnToPlanningButton->SetBackgroundColor(FLinearColor::White);
 }
 
 void UAWProgrammingPanelWidget::NativeTick(const FGeometry &MyGeometry, float InDeltaTime)
@@ -451,9 +464,17 @@ void UAWProgrammingScreen::OnPanelReturned(int32 PlayerIndex)
     BroadcastAction(PlayerIndex == 0 ? EAWUIAction::ReturnToPlanningP1 : EAWUIAction::ReturnToPlanningP2);
 }
 
+void UAWSimulationDockWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+    AccentColor = AWUIColors::PlayerAccent(AccentColor.R > AccentColor.G || PlayerLabel.ToString().Contains(TEXT("2")) ? 1 : 0);
+    AWUITheme::Apply(WidgetTree, AccentColor);
+}
+
 void UAWSimulationDockWidget::SynchronizeProperties()
 {
     Super::SynchronizeProperties();
+    AccentColor = AWUIColors::PlayerAccent(AccentColor.R > AccentColor.G || PlayerLabel.ToString().Contains(TEXT("2")) ? 1 : 0);
     if (SimulationDockTitle)
     {
         SimulationDockTitle->SetText(PlayerLabel);
@@ -582,9 +603,9 @@ void UAWReplayAutopsyScreen::SetProgrammingMode(bool bProgramming, bool bCanAdva
     if (NextRoundButton)
         NextRoundButton->SetIsEnabled(!bProgramming && bCanAdvanceRound);
     if (ReplayEyebrow)
-        ReplayEyebrow->SetText(bProgramming ? INVTEXT("MATCH PROGRAMMING") : INVTEXT("POST-MATCH ANALYSIS"));
+        ReplayEyebrow->SetText(bProgramming ? INVTEXT("MATCH PROGRAMMING") : INVTEXT("SIGNAL ARCHIVE // AFTER ACTION"));
     if (ReplayTitle)
-        ReplayTitle->SetText(bProgramming ? INVTEXT("TACTICAL CONSOLE") : INVTEXT("REPLAY AUTOPSY"));
+        ReplayTitle->SetText(bProgramming ? INVTEXT("TACTICAL CONSOLE") : INVTEXT("TACTICAL PLAYBACK"));
     if (bProgramming && ReplaySpeedText)
         ReplaySpeedText->SetText(INVTEXT("PROGRAM BOTH COMBATANTS TO BEGIN"));
 }
@@ -593,6 +614,18 @@ void UAWReplayAutopsyScreen::SetSpeed(float Speed)
 {
     if (ReplaySpeedText)
         ReplaySpeedText->SetText(FText::FromString(FString::Printf(TEXT("Speed: %.2fx"), Speed)));
+}
+
+void UAWReplayAutopsyScreen::SetTelemetry(float Speed, int32 Step, int32 Total, bool bPlaying)
+{
+    if (ReplaySpeedText)
+    {
+        const int32 Ticks = FMath::Max(0, Step);
+        ReplaySpeedText->SetText(FText::FromString(FString::Printf(
+            TEXT("%s %02d:%02d.%d | %03d/%03d | %.2fx"),
+            bPlaying ? TEXT("PLAY") : TEXT("HOLD"), Ticks/600, (Ticks/10)%60, Ticks%10,
+            Ticks, FMath::Max(0, Total-1), Speed)));
+    }
 }
 
 void UAWReplayAutopsyScreen::SetArenaRenderTarget(UTextureRenderTarget2D *RenderTarget)
@@ -673,8 +706,13 @@ void UAWMatchResultPopupWidget::ShowResult(int32 WinnerSlot, int32 ViewerSlot,
                                            EAWMatchEndReason EndReason, bool bUsePlayerLabels)
 {
     if (MatchResultText)
+    {
         MatchResultText->SetText(FormatResultText(
             WinnerSlot, ViewerSlot, EndReason, bUsePlayerLabels, MatchResultMessageEnum));
+        const bool bDraw = WinnerSlot != 0 && WinnerSlot != 1;
+        MatchResultText->SetColorAndOpacity(FSlateColor(bDraw ? AWUIColors::AccentAmber :
+            WinnerSlot == ViewerSlot ? AWUIColors::AccentCyan : AWUIColors::AccentMagenta));
+    }
     if (MatchResultReturnButton)
         MatchResultReturnButton->SetIsEnabled(true);
 

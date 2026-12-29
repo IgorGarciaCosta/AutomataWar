@@ -13,9 +13,9 @@ DECLARE_LOG_CATEGORY_EXTERN(LogAutomataUI, Log, All);
 namespace AWUIAssets
 {
     /** Project monospace font file, staged as loose content for Slate. */
-    inline const TCHAR *MonoFontFile = TEXT("UI/Fonts/F_AWMono.ttf");
+    inline const TCHAR *MonoFontFile = TEXT("UI/Fonts/ShareTechMono-Regular.ttf");
     /** Project display font file, staged as loose content for Slate. */
-    inline const TCHAR *DisplayFontFile = TEXT("UI/Fonts/F_AWDisplay.ttf");
+    inline const TCHAR *DisplayFontFile = TEXT("UI/Fonts/Oxanium-SemiBold.ttf");
     /** Optional imported project font asset path. */
     inline const TCHAR *MonoFontPath = TEXT("/Game/UI/Fonts/F_AWMono.F_AWMono");
     /** Engine fallback monospace font. */
@@ -27,22 +27,27 @@ namespace AWUIAssets
 /** Font helpers backed by the project's licensed font files. */
 namespace AWUIFonts
 {
-    /** Return Roboto Mono at the requested point size. */
+    /** Return Share Tech Mono at the requested point size. */
     AUTOMATAWAR_API FSlateFontInfo Mono(int32 Size);
-    /** Return Rajdhani SemiBold at the requested point size. */
+    /** Return Oxanium SemiBold at the requested point size. */
     AUTOMATAWAR_API FSlateFontInfo Display(int32 Size);
 }
 
 /** Color palette for the sci-fi tool aesthetic. */
 namespace AWUIColors
 {
-    inline const FLinearColor Background{0.02f, 0.025f, 0.035f, 1.f};
-    inline const FLinearColor Panel{0.04f, 0.05f, 0.065f, 1.f};
-    inline const FLinearColor TextPrimary{0.9f, 0.92f, 0.95f, 1.f};
-    inline const FLinearColor TextSecondary{0.55f, 0.58f, 0.62f, 1.f};
-    inline const FLinearColor AccentCyan{0.0f, 0.85f, 0.95f, 1.f};
-    inline const FLinearColor AccentCoral{1.0f, 0.35f, 0.3f, 1.f};
-    inline const FLinearColor Separator{0.1f, 0.12f, 0.16f, 1.f};
-    inline const FLinearColor ErrorRed{1.f, 0.2f, 0.2f, 1.f};
-    inline const FLinearColor SuccessGreen{0.2f, 0.9f, 0.4f, 1.f};
+    // Values are sRGB swatches converted to Slate's linear colour space.
+    inline const FLinearColor Background = FLinearColor::FromSRGBColor(FColor(8, 11, 25));
+    inline const FLinearColor Panel = FLinearColor::FromSRGBColor(FColor(19, 27, 47));
+    inline const FLinearColor Bezel = FLinearColor::FromSRGBColor(FColor(30, 26, 48));
+    inline const FLinearColor TextPrimary = FLinearColor::FromSRGBColor(FColor(224, 235, 247));
+    inline const FLinearColor TextSecondary = FLinearColor::FromSRGBColor(FColor(141, 166, 196));
+    inline const FLinearColor AccentCyan = FLinearColor::FromSRGBColor(FColor(92, 222, 244));
+    inline const FLinearColor AccentMagenta = FLinearColor::FromSRGBColor(FColor(236, 113, 195));
+    inline const FLinearColor AccentAmber = FLinearColor::FromSRGBColor(FColor(255, 195, 112));
+    inline const FLinearColor AccentCoral = AccentAmber;
+    inline const FLinearColor Separator = FLinearColor::FromSRGBColor(FColor(60, 80, 113));
+    inline const FLinearColor ErrorRed = FLinearColor::FromSRGBColor(FColor(255, 114, 139));
+    inline const FLinearColor SuccessGreen = AccentCyan;
+    inline const FLinearColor &PlayerAccent(int32 Index) { return Index == 0 ? AccentCyan : AccentAmber; }
 }

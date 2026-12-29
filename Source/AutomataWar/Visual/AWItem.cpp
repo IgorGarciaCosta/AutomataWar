@@ -46,6 +46,8 @@ void AAWItem::BeginPlay()
 {
     Super::BeginPlay();
     SpawnTransform = GetActorTransform();
+    // Floating pickups read as luminous tokens rather than large cast shadows on the tactical display.
+    ItemMesh->SetCastShadow(false);
     ItemLight->SetLightColor(ItemColor);
 }
 

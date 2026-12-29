@@ -5,6 +5,7 @@
 
 #include "AWTankActor.h"
 #include "AWVisualTypes.h"
+#include "AWRetroStyle.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -37,6 +38,11 @@ AAWTankActor::AAWTankActor()
     ActiveIndicator->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     ActiveIndicator->SetCastShadow(false);
     ActiveIndicator->SetVisibility(false);
+
+    ArmourLights = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("ArmourLights"));
+    ArmourLights->SetupAttachment(SceneRoot);
+    ArmourLights->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ArmourLights->SetCastShadow(false);
 }
 
 void AAWTankActor::OnConstruction(const FTransform &Transform)
@@ -50,10 +56,14 @@ void AAWTankActor::BeginPlay()
     Super::BeginPlay();
 
     InitializeTransformState();
+    if (!bPlanProjection)
+        PlayerColor = RobotIndex == 0 ? AWRetro::Cyan : AWRetro::Amber;
     ApplyVisualConfiguration();
     BuildActiveIndicator();
     ApplyTankMaterial();
     ApplyIndicatorMaterial();
+    if (!bPlanProjection)
+        BuildArmourLights();
 }
 
 void AAWTankActor::InitializeTransformState()
@@ -76,8 +86,10 @@ void AAWTankActor::ApplyTankMaterial()
         }
         else
         {
-            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), PlayerColor);
-            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.45f);
+            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), FMath::Lerp(AWRetro::Steel, PlayerColor, 0.32f));
+            DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"), PlayerColor * 0.12f);
+            DynamicMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.72f);
+            DynamicMaterial->SetScalarParameterValue(TEXT("Metallic"), 0.48f);
         }
         for (UMeshComponent *Mesh : {static_cast<UMeshComponent *>(TankMesh), static_cast<UMeshComponent *>(CannonMesh)})
         {
@@ -92,6 +104,33 @@ void AAWTankActor::ApplyTankMaterial()
             }
         }
     }
+}
+
+void AAWTankActor::BuildArmourLights()
+{
+    if (!TankMesh->GetStaticMesh())
+        return;
+    const FBox B = TankMesh->GetStaticMesh()->GetBoundingBox().TransformBy(MeshTransform);
+    const FVector Size = B.GetSize();
+    const float Z = B.Max.Z + 1.4f;
+    const float Strip = FMath::Clamp(Size.Y * 0.055f, 1.f, 4.f);
+    const float X0 = B.Min.X + Size.X * 0.12f, X1 = B.Max.X - Size.X * 0.12f;
+    AWRetro::FPanels Indicators, Sensors;
+    for (const float Y : {B.Min.Y + Size.Y*0.14f, B.Max.Y - Size.Y*0.14f})
+    {
+        // Three separated bars evoke an analogue power gauge, leaving the turret clear.
+        for (int32 I = 0; I < 3; ++I)
+        {
+            const float P = FMath::Lerp(X0, X1, I/3.f);
+            Indicators.Rect(P, Y-Strip, P+(X1-X0)*0.23f, Y+Strip, Z);
+        }
+    }
+    const float FrontX = B.Max.X - Size.X*0.12f;
+    const float CenterY = B.GetCenter().Y;
+    Sensors.Rect(FrontX-Strip*2.f, CenterY-Size.Y*0.18f, FrontX+Strip, CenterY-Size.Y*0.08f, Z);
+    Sensors.Rect(FrontX-Strip*2.f, CenterY+Size.Y*0.08f, FrontX+Strip, CenterY+Size.Y*0.18f, Z);
+    Indicators.Apply(ArmourLights, 0, PlayerColor, 2.8f);
+    Sensors.Apply(ArmourLights, 1, AWRetro::Amber, 1.7f);
 }
 
 void AAWTankActor::ApplyIndicatorMaterial()
@@ -192,7 +231,7 @@ void AAWTankActor::SnapCannonToTarget()
 
 void AAWTankActor::BuildActiveIndicator()
 {
-    constexpr int32 Segments = 40;
+    constexpr int32 Segments = 32;
     constexpr float InnerRadius = 57.f;
     constexpr float OuterRadius = 66.f;
     TArray<FVector> Vertices;
@@ -213,7 +252,7 @@ void AAWTankActor::BuildActiveIndicator()
                     FVector2D(1.f, static_cast<float>(Segment) / Segments)});
         Colors.Append({PlayerColor.ToFColor(true), PlayerColor.ToFColor(true)});
 
-        if (Segment < Segments)
+        if (Segment < Segments && Segment % 4 != 3)
         {
             const int32 Base = Segment * 2;
             Triangles.Append({Base, Base + 3, Base + 1, Base, Base + 2, Base + 3});

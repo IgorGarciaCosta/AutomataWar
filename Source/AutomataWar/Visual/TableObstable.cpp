@@ -1,6 +1,7 @@
 #include "TableObstable.h"
 
 #include "AWVisualTypes.h"
+#include "AWRetroStyle.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "AutomataWar/UI/TableObstableHealthWidget.h"
 #include "Components/SceneComponent.h"
@@ -27,6 +28,11 @@ ATableObstable::ATableObstable()
     ObstacleMesh->SetRelativeLocation(FVector(0.f, 0.f, 20.f));
     ObstacleMesh->SetRelativeScale3D(FVector(0.85f, 0.85f, 0.4f));
     ObstacleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+
+    PanelTrim = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("PanelTrim"));
+    PanelTrim->SetupAttachment(SceneRoot);
+    PanelTrim->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    PanelTrim->SetCastShadow(false);
 
     HealthWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthWidget"));
     HealthWidget->SetupAttachment(SceneRoot);
@@ -75,6 +81,19 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
             DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), InColor);
     }
 
+    const float X = Scale.X * 50.f, Y = Scale.Y * 50.f, Z = Scale.Z * 100.f + 0.8f;
+    AWRetro::FPanels Border, Slots;
+    Border.Rect(-X+3.f, -Y+3.f, X-3.f, -Y+5.f, Z);
+    Border.Rect(-X+3.f, Y-5.f, X-3.f, Y-3.f, Z);
+    Border.Rect(-X+3.f, -Y+5.f, -X+5.f, Y-5.f, Z);
+    Border.Rect(X-5.f, -Y+5.f, X-3.f, Y-5.f, Z);
+    for (int32 I = 0; I < 3; ++I)
+    {
+        const float P = -X*0.45f + I*X*0.36f;
+        Slots.Rect(P-1.8f, -Y*0.46f, P+1.8f, Y*0.46f, Z);
+    }
+    Border.Apply(PanelTrim, 0, AWRetro::Amber, 0.57f, 0.88f);
+    Slots.Apply(PanelTrim, 1, AWRetro::Cyan, 0.40f, 0.8f);
     ResetHealth();
 }
 
@@ -88,6 +107,7 @@ void ATableObstable::SetHealth(int32 NewHealth)
     {
         bDestroyed = false;
         ObstacleMesh->SetVisibility(true);
+        PanelTrim->SetVisibility(true);
         HealthWidget->SetVisibility(true);
     }
 
@@ -101,6 +121,7 @@ void ATableObstable::ResetHealth()
     bDestroyed = false;
     CurrentHealth = MaxHealth;
     ObstacleMesh->SetVisibility(true);
+    PanelTrim->SetVisibility(true);
     HealthWidget->SetVisibility(true);
     RefreshHealthWidget();
 }
@@ -119,5 +140,6 @@ void ATableObstable::Explode()
         UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ExplosionEffect, GetActorLocation());
 
     ObstacleMesh->SetVisibility(false);
+    PanelTrim->SetVisibility(false);
     HealthWidget->SetVisibility(false);
 }

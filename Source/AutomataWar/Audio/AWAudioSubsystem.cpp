@@ -26,8 +26,17 @@ void UAWAudioSubsystem::SetContext(EAWAudioContext NewContext)
         return;
 
     EnsureComponents();
-    if (TerminalHumComponent && !TerminalHumComponent->IsPlaying())
-        TerminalHumComponent->FadeIn(1.5f, 0.10f, 0.f, EAudioFaderCurve::Logarithmic);
+    // Existing original terminal hum reads as the analogue console's persistent room tone.
+    const float HumLevel = NewContext == EAWAudioContext::Terminal ? 0.15f :
+        (NewContext == EAWAudioContext::Combat ? 0.055f : 0.09f);
+    if (TerminalHumComponent)
+    {
+        TerminalHumComponent->SetPitchMultiplier(0.96f);
+        if (!TerminalHumComponent->IsPlaying())
+            TerminalHumComponent->FadeIn(1.2f, HumLevel, 0.f, EAudioFaderCurve::Logarithmic);
+        else
+            TerminalHumComponent->AdjustVolume(0.8f, HumLevel, EAudioFaderCurve::Logarithmic);
+    }
 
     Crossfade(FrontendMusicComponent, NewContext == EAWAudioContext::Frontend ? 0.28f : 0.f);
     Crossfade(PlanningMusicComponent, NewContext == EAWAudioContext::Planning ? 0.24f : 0.f);

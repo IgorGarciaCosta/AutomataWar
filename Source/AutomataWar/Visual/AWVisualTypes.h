@@ -14,6 +14,7 @@ namespace AWVisualAssets
 {
     // ─── Materials ───────────────────────────────────────────────────────────
     inline const TCHAR *M_ArenaCell = TEXT("/Game/Art/Materials/M_ArenaCell.M_ArenaCell");
+    inline const TCHAR *M_RetroDeck = TEXT("/Game/Art/Materials/M_RetroDeck.M_RetroDeck");
     inline const TCHAR *M_Robot = TEXT("/Game/Art/Materials/M_Robot.M_Robot");
     inline const TCHAR *M_Cover = TEXT("/Game/Art/Materials/M_Cover.M_Cover");
     inline const TCHAR *M_Effect = TEXT("/Game/Art/Materials/M_Effect.M_Effect");
@@ -36,9 +37,9 @@ namespace AWVisualAssets
     inline const TCHAR *SFX_ActionPointPickup = TEXT("/Game/Audio/SFX/S_Shield.S_Shield");
 
     /** Total count of material asset paths (for test validation). */
-    inline constexpr int32 MaterialAssetCount = 6;
+    inline constexpr int32 MaterialAssetCount = 7;
     /** Total count of all soft-path assets. */
-    inline constexpr int32 TotalAssetPathCount = 16;
+    inline constexpr int32 TotalAssetPathCount = 17;
 }
 
 /** Visual config constants. */

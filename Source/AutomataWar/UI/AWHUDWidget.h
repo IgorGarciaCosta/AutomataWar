@@ -57,6 +57,10 @@ public:
     /** Advance frame-rate-independent replay playback while the autopsy is active. */
     virtual void NativeTick(const FGeometry &MyGeometry, float InDeltaTime) override;
 
+    virtual int32 NativePaint(const FPaintArgs &Args, const FGeometry &AllottedGeometry,
+        const FSlateRect &MyCullingRect, FSlateWindowElementList &OutDrawElements,
+        int32 LayerId, const FWidgetStyle &InWidgetStyle, bool bParentEnabled) const override;
+
     /** Select one of the six stable HUD screens. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|UI")
     void ShowScreen(EAWScreen Screen);

@@ -51,7 +51,7 @@ Single player and Local Versus both select Easy, Normal, or Hard difficulty, the
 
 Pickup state is canonical and included in replay inputs. Timed effects count the collection round as their first active round.
 
-The UI uses a shared AW-80 phosphor-terminal style, including a software cursor and terminal button sounds. A contextual retro synthwave score from Newc42 (CC0) carries the setup flow, planning, replay analysis, and combat while preserving headroom for effects. Tank movement is intentionally silent.
+The UI uses a shared AW-80 retro-futurist midnight-violet and cyan terminal style, with amber/magenta accents, Oxanium headings and Share Tech Mono telemetry: restrained scanlines, an analogue boot status, radar-like arena grid and segmented unit indicators, industrial cover panels, matte armour with coloured sensor strips, pixel-shaped combat bursts, and replay timecode with grid coordinates. The cyan/amber/magenta accents are decorative; player identification and the tactical simulation are unchanged. The original terminal hum and button effects are mixed under the contextual soundtrack. A contextual retro synthwave score from Newc42 (CC0) carries the setup flow, planning, replay analysis, and combat while preserving headroom for effects. Tank movement is intentionally silent.
 
 Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchResultMessage`. Local multiplayer displays one result popup for each player's viewpoint.
 

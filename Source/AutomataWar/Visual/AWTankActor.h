@@ -75,6 +75,9 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Tank")
     TObjectPtr<UProceduralMeshComponent> ActiveIndicator;
 
+    UPROPERTY(VisibleAnywhere, Category = "Tank|Presentation")
+    TObjectPtr<UProceduralMeshComponent> ArmourLights;
+
     /** Simulation slot represented by this level instance. */
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Tank", meta = (ClampMin = "0", ClampMax = "1"))
     int32 RobotIndex = 0;
@@ -106,6 +109,7 @@ private:
 
     /** Create and apply the player-colored effect material to the active indicator. */
     void ApplyIndicatorMaterial();
+    void BuildArmourLights();
 
     /** Build a flat annulus once; visibility and pulse are updated at runtime. */
     void BuildActiveIndicator();

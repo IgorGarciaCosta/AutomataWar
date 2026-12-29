@@ -9,10 +9,14 @@
 #include "Misc/AutomationTest.h"
 #include "AutomataWar/Core/Replay/AWReplayController.h"
 #include "AutomataWar/UI/AWHUDWidget.h"
+#include "AutomataWar/UI/AWUITypes.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 #include "AutomataWar/UI/AWScreenWidget.h"
 #include "AutomataWar/UI/AWTypewriterTextBlock.h"
 #include "AutomataWar/Visual/AWPlanVisualizationSubsystem.h"
 #include "AutomataWar/Visual/AWVisualTypes.h"
+#include "AutomataWar/Visual/AWRetroStyle.h"
 #include "Materials/Material.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraEmitterHandle.h"
@@ -20,6 +24,38 @@
 #include "NiagaraSystem.h"
 #include "UObject/MetaData.h"
 #include "UObject/Package.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetroUITheme, "AutomataWar.UI.Theme.FontsAndContrast",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRetroUITheme::RunTest(const FString &Parameters)
+{
+    TestTrue(TEXT("Display typeface staged"), IFileManager::Get().FileExists(*(FPaths::ProjectContentDir() / AWUIAssets::DisplayFontFile)));
+    TestTrue(TEXT("Telemetry typeface staged"), IFileManager::Get().FileExists(*(FPaths::ProjectContentDir() / AWUIAssets::MonoFontFile)));
+    const auto Contrast = [](const FLinearColor &Light, const FLinearColor &Dark)
+    {
+        return (Light.GetLuminance() + 0.05f) / (Dark.GetLuminance() + 0.05f);
+    };
+    TestTrue(TEXT("Main text contrast exceeds 4.5:1"), Contrast(AWUIColors::TextPrimary, AWUIColors::Panel) >= 4.5f);
+    TestTrue(TEXT("Cyan team text contrast exceeds 4.5:1"), Contrast(AWUIColors::PlayerAccent(0), AWUIColors::Panel) >= 4.5f);
+    TestTrue(TEXT("Amber team text contrast exceeds 4.5:1"), Contrast(AWUIColors::PlayerAccent(1), AWUIColors::Panel) >= 4.5f);
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetroPanelGeometry, "AutomataWar.Visual.Retro.PanelGeometry",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FRetroPanelGeometry::RunTest(const FString &Parameters)
+{
+    AWRetro::FPanels Panels;
+    Panels.Rect(0.f, 0.f, 12.f, 3.f, 2.f);
+    Panels.Rect(15.f, 0.f, 20.f, 3.f, 2.f);
+    TestEqual(TEXT("Two rectangles use eight vertices"), Panels.Vertices.Num(), 8);
+    TestEqual(TEXT("Two rectangles use four triangles"), Panels.Triangles.Num(), 12);
+    TestEqual(TEXT("Normals match vertices"), Panels.Normals.Num(), Panels.Vertices.Num());
+    TestEqual(TEXT("UVs match vertices"), Panels.UVs.Num(), Panels.Vertices.Num());
+    TestEqual(TEXT("Colors match vertices"), Panels.Colors.Num(), Panels.Vertices.Num());
+    for (const int32 Index : Panels.Triangles)
+        TestTrue(TEXT("Triangle index is valid"), Panels.Vertices.IsValidIndex(Index));
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCommandCount, "AutomataWar.UI.Commands.CountIsNine",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

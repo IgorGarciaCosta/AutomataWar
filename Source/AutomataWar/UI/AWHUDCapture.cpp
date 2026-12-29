@@ -116,6 +116,14 @@ void UAWHUDWidget::RunCaptureMode()
             }
         }
     }
+    else if (CaptureMode.Equals(TEXT("ReplayBrowser"), ESearchCase::IgnoreCase))
+    {
+        OnReplayBrowserNav();
+    }
+    else if (CaptureMode.Equals(TEXT("LanguageReference"), ESearchCase::IgnoreCase))
+    {
+        OnLanguageRef();
+    }
     else if (CaptureMode.Equals(TEXT("Replay"), ESearchCase::IgnoreCase))
     {
         StartLocalMatch();

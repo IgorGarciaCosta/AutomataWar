@@ -6,6 +6,7 @@
 
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UProceduralMeshComponent;
 class UNiagaraSystem;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -44,6 +45,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Obstacle")
     TObjectPtr<UStaticMeshComponent> ObstacleMesh;
+
+    UPROPERTY(VisibleAnywhere, Category = "Obstacle|Visual")
+    TObjectPtr<UProceduralMeshComponent> PanelTrim;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Obstacle")
     TObjectPtr<UWidgetComponent> HealthWidget;

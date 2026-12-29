@@ -10,6 +10,9 @@
 #include "AWPlanProjectionComponent.h"
 #include "AWTankActor.h"
 #include "AWVisualTypes.h"
+#include "AWRetroStyle.h"
+#include "Components/MeshComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "TableObstable.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -40,6 +43,19 @@ AAWArenaRenderer::AAWArenaRenderer()
     FloorMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     FloorMesh->bUseComplexAsSimpleCollision = false;
 
+    RetroGrid = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("RetroGrid"));
+    RetroGrid->SetupAttachment(Root);
+    RetroGrid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    RetroGrid->SetCastShadow(false);
+
+    RetroFog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("RetroFog"));
+    RetroFog->SetupAttachment(Root);
+    RetroFog->SetFogDensity(0.006f);
+    RetroFog->SetFogHeightFalloff(0.35f);
+    RetroFog->SetFogInscatteringColor(FLinearColor(0.025f, 0.11f, 0.14f));
+    RetroFog->SetFogMaxOpacity(0.08f);
+    RetroFog->SetStartDistance(200.f);
+
     CombatEffects = CreateDefaultSubobject<UAWCombatEffectsComponent>(TEXT("CombatEffects"));
     PlanProjection = CreateDefaultSubobject<UAWPlanProjectionComponent>(TEXT("PlanProjection"));
 
@@ -63,6 +79,7 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
     InitialRobotHealth = Config.initialState.robotHP;
     ResizeArenaPresentation(Config.gridWidth, Config.gridHeight);
     BuildFloorGrid(Config.gridWidth, Config.gridHeight);
+    BuildRetroGrid(Config.gridWidth, Config.gridHeight);
     SpawnCoverVisuals(Config.gridWidth, Config.gridHeight, Grid);
     ResetDamagePresentation();
     for (TActorIterator<AAWIsometricCamera> It(GetWorld()); It; ++It)
@@ -88,7 +105,7 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
                                                      Automata::DefaultGridHeight * CellSize * 0.5f, 0.f);
     const float WidthRatio = static_cast<float>(Width) / Automata::DefaultGridWidth;
     const float HeightRatio = static_cast<float>(Height) / Automata::DefaultGridHeight;
-    const bool bUseAuthoredGrid = Width == Automata::DefaultGridWidth && Height == Automata::DefaultGridHeight;
+    UMaterialInterface *Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Cover);
 
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
@@ -108,7 +125,8 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
         }
         else if (Actor->ActorHasTag(ArenaLegacyGridTag))
         {
-            Actor->SetActorHiddenInGame(!bUseAuthoredGrid);
+            // The scalable luminous grid replaces the authored legacy grid at every size.
+            Actor->SetActorHiddenInGame(true);
         }
         else if (Actor->ActorHasTag(ArenaRailSouthTag) || Actor->ActorHasTag(ArenaRailNorthTag))
         {
@@ -126,6 +144,8 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
         }
         else if (Actor->ActorHasTag(ArenaDressingTag))
         {
+            // Preserve authored transforms, but suppress distracting natural scenery in the tactical feed.
+            Actor->SetActorHiddenInGame(true);
             const FTransform &AuthoredTransform = AuthoredDressingTransforms.FindOrAdd(
                 Actor, Actor->GetActorTransform());
             const FVector AuthoredLocation = AuthoredTransform.GetLocation();
@@ -133,6 +153,28 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
                 ArenaCenter.X + (AuthoredLocation.X - AuthoredCenter.X) * WidthRatio,
                 ArenaCenter.Y + (AuthoredLocation.Y - AuthoredCenter.Y) * HeightRatio,
                 AuthoredLocation.Z));
+        }
+        const bool bIndustrialSurface = Actor->ActorHasTag(ArenaGroundTag) || Actor->ActorHasTag(ArenaFoundationTag) ||
+            Actor->ActorHasTag(ArenaRailSouthTag) || Actor->ActorHasTag(ArenaRailNorthTag) ||
+            Actor->ActorHasTag(ArenaRailWestTag) || Actor->ActorHasTag(ArenaRailEastTag);
+        if (bIndustrialSurface && Industrial)
+        {
+            TArray<UMeshComponent *> Meshes;
+            Actor->GetComponents<UMeshComponent>(Meshes);
+            for (UMeshComponent *Mesh : Meshes)
+            {
+                for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+                {
+                    // Reuse the material instance during replay resets.
+                    UMaterialInstanceDynamic *Mat = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Slot));
+                    if (!Mat || Mat->Parent != Industrial)
+                    {
+                        Mat = UMaterialInstanceDynamic::Create(Industrial, Mesh);
+                        Mesh->SetMaterial(Slot, Mat);
+                    }
+                    Mat->SetVectorParameterValue(TEXT("BaseColor"), AWRetro::Steel * (Actor->ActorHasTag(ArenaGroundTag) ? 0.5f : 1.f));
+                }
+            }
         }
     }
 }
@@ -278,17 +320,77 @@ void AAWArenaRenderer::BuildFloorGrid(int32 Width, int32 Height)
 
             // Checkerboard pattern: dark neutral with luminous grid lines
             bool bDark = ((X + Y) % 2 == 0);
-            FColor CellColor = bDark ? FColor(8, 10, 14) : FColor(12, 15, 20);
+            FColor CellColor = bDark ? FColor(1, 2, 3) : FColor(2, 3, 4);
             for (int32 i = 0; i < 4; ++i)
                 Colors.Add(CellColor);
         }
     }
 
     FloorMesh->CreateMeshSection(0, Vertices, Triangles, Normals, UVs, Colors, TArray<FProcMeshTangent>(), false);
-    if (UMaterialInterface *ArenaMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaCell))
-    {
+    UMaterialInterface *ArenaMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_RetroDeck);
+    if (!ArenaMaterial)
+        ArenaMaterial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaCell);
+    if (ArenaMaterial)
         FloorMesh->SetMaterial(0, ArenaMaterial);
+}
+
+void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
+{
+    RetroGrid->ClearAllMeshSections();
+    const float Cell = AWVisualConfig::CellSize;
+    const float W = Width * Cell, H = Height * Cell;
+    const float Z = AWVisualConfig::FloorZ + 0.7f;
+    AWRetro::FPanels Grid, Edge, Markers, Deck;
+    for (int32 X = 0; X <= Width; ++X)
+    {
+        const float P = X * Cell;
+        const float Half = X % 5 == 0 ? 1.35f : 0.65f;
+        Grid.Rect(P-Half, 0.f, P+Half, H, Z);
     }
+    for (int32 Y = 0; Y <= Height; ++Y)
+    {
+        const float P = Y * Cell;
+        const float Half = Y % 5 == 0 ? 1.35f : 0.65f;
+        Grid.Rect(0.f, P-Half, W, P+Half, Z);
+    }
+    // Double outer rail with restrained amber telemetry ticks at each cell.
+    Edge.Rect(-9.f, -9.f, W+9.f, -6.f, Z);
+    Edge.Rect(-9.f, H+6.f, W+9.f, H+9.f, Z);
+    Edge.Rect(-9.f, -6.f, -6.f, H+6.f, Z);
+    Edge.Rect(W+6.f, -6.f, W+9.f, H+6.f, Z);
+    for (int32 X = 0; X < Width; ++X)
+    {
+        const float P = (X + 0.5f) * Cell;
+        const float Len = X % 5 == 0 ? 20.f : 10.f;
+        Edge.Rect(P-1.7f, -9.f-Len, P+1.7f, -9.f, Z);
+        Edge.Rect(P-1.7f, H+9.f, P+1.7f, H+9.f+Len, Z);
+    }
+    for (int32 Y = 0; Y < Height; ++Y)
+    {
+        const float P = (Y + 0.5f) * Cell;
+        Edge.Rect(-22.f, P-1.5f, -9.f, P+1.5f, Z);
+        Edge.Rect(W+9.f, P-1.5f, W+22.f, P+1.5f, Z);
+    }
+    for (const float X : {0.f, W})
+        for (const float Y : {0.f, H})
+            Markers.Rect(X-5.f, Y-5.f, X+5.f, Y+5.f, Z+0.15f);
+    // Industrial deck panels outside the playable cells. Use blank channels between panels.
+    for (int32 X = 0; X < Width; ++X)
+    {
+        const float P = X*Cell;
+        Deck.Rect(P+5.f,-42.f,P+Cell-5.f,-30.f,Z);
+        Deck.Rect(P+5.f,H+30.f,P+Cell-5.f,H+42.f,Z);
+    }
+    for (int32 Y = 0; Y < Height; ++Y)
+    {
+        const float P = Y*Cell;
+        Deck.Rect(-42.f,P+5.f,-30.f,P+Cell-5.f,Z);
+        Deck.Rect(W+30.f,P+5.f,W+42.f,P+Cell-5.f,Z);
+    }
+    Grid.Apply(RetroGrid, 0, AWRetro::Phosphor, 0.38f, 0.75f);
+    Edge.Apply(RetroGrid, 1, AWRetro::Amber, 1.25f);
+    Markers.Apply(RetroGrid, 2, AWRetro::Magenta, 1.5f);
+    Deck.Apply(RetroGrid, 3, AWRetro::Cyan, 0.16f, 0.8f);
 }
 
 void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray<Automata::CellType> &Grid)
@@ -321,16 +423,16 @@ void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray
                 switch (CoverIdx % 4)
                 {
                 case 0:
-                    CoverColor = FLinearColor(0.28f, 0.10f, 0.035f);
+                    CoverColor = FLinearColor(0.15f, 0.085f, 0.035f);
                     break;
                 case 1:
-                    CoverColor = FLinearColor(0.04f, 0.16f, 0.26f);
+                    CoverColor = FLinearColor(0.035f, 0.13f, 0.15f);
                     break;
                 case 2:
-                    CoverColor = FLinearColor(0.24f, 0.055f, 0.14f);
+                    CoverColor = FLinearColor(0.12f, 0.045f, 0.10f);
                     break;
                 default:
-                    CoverColor = FLinearColor(0.08f, 0.22f, 0.07f);
+                    CoverColor = FLinearColor(0.045f, 0.115f, 0.075f);
                     break;
                 }
 

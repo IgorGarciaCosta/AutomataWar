@@ -1,6 +1,7 @@
 #include "AWHUDWidget.h"
 #include "AWScreenWidget.h"
 #include "AWUITypes.h"
+#include "AWUITheme.h"
 #include "AutomataWar/Audio/AWAudioSubsystem.h"
 #include "AutomataWar/Game/AWGameSubsystem.h"
 #include "AutomataWar/Game/AWGameState.h"
@@ -20,6 +21,8 @@
 #include "GameFramework/GameStateBase.h"
 #include "EngineUtils.h"
 #include "Sound/SoundBase.h"
+#include "Rendering/DrawElements.h"
+#include "Styling/CoreStyle.h"
 
 namespace
 {
@@ -43,6 +46,7 @@ namespace
 void UAWHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
+    AWUITheme::Apply(WidgetTree, AWUIColors::AccentCyan);
 
     UAWScreenWidget *Screens[] = {
         MainMenuScreenWidget, DifficultyScreenWidget, ArenaSelectionScreenWidget, ReplayAutopsyScreenWidget,
@@ -153,6 +157,44 @@ void UAWHUDWidget::NativeTick(const FGeometry &MyGeometry, float InDeltaTime)
     }
 }
 
+int32 UAWHUDWidget::NativePaint(const FPaintArgs &Args, const FGeometry &AllottedGeometry,
+    const FSlateRect &MyCullingRect, FSlateWindowElementList &OutDrawElements,
+    int32 LayerId, const FWidgetStyle &InWidgetStyle, bool bParentEnabled) const
+{
+    const int32 Top = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements,
+        LayerId, InWidgetStyle, bParentEnabled) + 1;
+    const FVector2D Size = AllottedGeometry.GetLocalSize();
+    const FSlateBrush *Brush = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
+    const bool bArena = CurrentScreen == EAWScreen::ReplayAutopsy;
+    auto Box = [&](float X, float Y, float W, float H, FLinearColor Tint)
+    {
+        FSlateDrawElement::MakeBox(OutDrawElements, Top,
+            AllottedGeometry.ToPaintGeometry(FVector2D(W,H), FSlateLayoutTransform(FVector2D(X,Y))),
+            Brush, ESlateDrawEffect::None, Tint);
+    };
+    // No extra hit-test layer, movement or flashing: only understated CRT scanlines.
+    for (float Y = 1.f; Y < Size.Y; Y += 6.f)
+        Box(0.f, Y, Size.X, 1.f, FLinearColor(0.f, 0.f, 0.f, bArena ? 0.025f : 0.055f));
+    FLinearColor Edge = AWUIColors::AccentCyan;
+    Edge.A = 0.68f;
+    FLinearColor Rose = AWUIColors::AccentMagenta;
+    Rose.A = 0.8f;
+    // Segmented hardware accents on the bezel, outside the menu interaction area.
+    const float RailY = Size.Y - 10.f;
+    for (int32 I = 0; I < 6; ++I)
+        Box(38.f + I*16.f, RailY, 10.f, 2.f, I < 3 ? Edge : Rose);
+    for (int32 I = 0; I < 6; ++I)
+        Box(Size.X-134.f + I*16.f, 8.f, 10.f, 2.f, I < 3 ? Rose : Edge);
+    const float Inset = 7.f, L = 22.f;
+    for (const float X : {Inset, static_cast<float>(Size.X)-Inset-L})
+        for (const float Y : {Inset, static_cast<float>(Size.Y)-Inset-1.f})
+            Box(X, Y, L, 1.f, Edge);
+    for (const float X : {Inset, static_cast<float>(Size.X)-Inset-1.f})
+        for (const float Y : {Inset, static_cast<float>(Size.Y)-Inset-L})
+            Box(X, Y, 1.f, L, Edge);
+    return Top;
+}
+
 int32 UAWHUDWidget::GetScreenCount() const
 {
     return ScreenSwitcher ? ScreenSwitcher->GetNumWidgets() : 0;
@@ -214,7 +256,10 @@ void UAWHUDWidget::ShowScreen(EAWScreen Screen)
     if (Screen == EAWScreen::MainMenu && MainMenuScreenWidget)
     {
         MainMenuScreenWidget->PlayTitleAnimation();
+        SetStatus(TEXT("AW-80 // SYSTEM ONLINE | AUTONOMOUS UNITS READY"));
     }
+    if (Screen == EAWScreen::ReplayAutopsy && StatusText && StatusText->GetText().ToString().StartsWith(TEXT("AW-80")))
+        SetStatus(TEXT("LINK ACTIVE // TACTICAL DATA FEED"));
     if (Screen != EAWScreen::ReplayAutopsy)
     {
         if (MatchResultScrim)
@@ -505,7 +550,7 @@ void UAWHUDWidget::PlayUISound(const TCHAR *AssetPath) const
 {
     if (USoundBase *Sound = LoadObject<USoundBase>(nullptr, AssetPath))
     {
-        UGameplayStatics::PlaySound2D(this, Sound);
+        UGameplayStatics::PlaySound2D(this, Sound, 0.78f, 0.96f);
     }
 }
 
@@ -843,7 +888,7 @@ void UAWHUDWidget::UpdateReplayUI()
         return;
 
     if (ReplayAutopsyScreenWidget)
-        ReplayAutopsyScreenWidget->SetSpeed(ReplaySpeed);
+        ReplayAutopsyScreenWidget->SetTelemetry(ReplaySpeed, ReplayController->GetCurrentStep(), ReplayController->GetTotalSteps(), bReplayPlaying);
 
     const auto &Snap = ReplayController->GetCurrentSnapshot();
     AAWArenaRenderer *Renderer = FindOrSpawnRenderer();
@@ -851,8 +896,8 @@ void UAWHUDWidget::UpdateReplayUI()
     {
         const auto &R = Snap.robots[Idx];
         const int32 Health = Renderer ? Renderer->GetPresentedRobotHealth(Idx) : R.hp;
-        return FString::Printf(TEXT("HP %d  |  AP %d  |  FACING %s  |  CANNON %s"),
-                               Health, R.actionPoints, FacingName(R.facing), FacingName(R.cannonFacing));
+        return FString::Printf(TEXT("HP %d | AP %d | XY %02d:%02d\nBODY %s | TURRET %s"),
+                               Health, R.actionPoints, R.x, R.y, FacingName(R.facing), FacingName(R.cannonFacing));
     };
     if (ReplayAutopsyScreenWidget)
     {

@@ -75,6 +75,7 @@ class AUTOMATAWAR_API UAWScreenWidget : public UUserWidget
 public:
     /** Raised when the player invokes a semantic action on this screen. */
     FAWUIActionEvent OnAction;
+    virtual void NativeConstruct() override;
 
 protected:
     void BroadcastAction(EAWUIAction Action) { OnAction.Broadcast(Action); }
@@ -351,6 +352,7 @@ class AUTOMATAWAR_API UAWSimulationDockWidget : public UUserWidget
     GENERATED_BODY()
 
 public:
+    virtual void NativeConstruct() override;
     /** Replace the command list and optionally highlight one action. */
     void SetCommands(const TArray<EAWCommand> &Commands, int32 CurrentCommand = INDEX_NONE);
 
@@ -428,6 +430,7 @@ public:
     /** Toggle player two between local editing and AI read-only presentation. */
     void SetSinglePlayerMode(bool bSinglePlayer);
     void SetSpeed(float Speed);
+    void SetTelemetry(float Speed, int32 Step, int32 Total, bool bPlaying);
     void SetCombatantData(int32 PlayerIndex, const TArray<EAWCommand> &Commands, int32 CurrentCommand, const FString &Details);
 
 private:
