@@ -51,7 +51,7 @@ Single player and Local Versus both select Easy, Normal, or Hard difficulty, the
 
 Pickup state is canonical and included in replay inputs. Timed effects count the collection round as their first active round.
 
-The UI uses a shared AW-80 phosphor-terminal style, including a software cursor and terminal button sounds. A project-authored layered score carries the setup flow, planning, replay analysis, and combat while preserving headroom for effects. Tank movement is intentionally silent.
+The UI uses a shared AW-80 phosphor-terminal style, including a software cursor and terminal button sounds. A contextual retro synthwave score from Newc42 (CC0) carries the setup flow, planning, replay analysis, and combat while preserving headroom for effects. Tank movement is intentionally silent.
 
 Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchResultMessage`. Local multiplayer displays one result popup for each player's viewpoint.
 
