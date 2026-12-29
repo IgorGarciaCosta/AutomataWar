@@ -19,6 +19,8 @@
 #include "AutomataWar/Visual/AWRetroStyle.h"
 #include "AutomataWar/Visual/AWArenaTheme.h"
 #include "Materials/Material.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSpriteRendererProperties.h"
@@ -54,6 +56,37 @@ bool FArenaThemeChoice::RunTest(const FString &Parameters)
     FAWResolvedRound Round;
     Round.ArenaTheme = EAWArenaTheme::Arcade;
     TestEqual(TEXT("Replay conversion preserves chosen theme"), MakeResolvedRound(MakeReplayData(Round)).ArenaTheme,EAWArenaTheme::Arcade);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArenaAuthoredKits, "AutomataWar.Visual.ArenaTheme.AuthoredKits",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FArenaAuthoredKits::RunTest(const FString& Parameters)
+{
+    TSet<const UObject*> FloorMaterials;
+    for (const EAWArenaTheme Theme : {EAWArenaTheme::Industrial,EAWArenaTheme::Holographic,EAWArenaTheme::Arcade})
+    {
+        const UAWArenaThemeAsset* Art = UAWArenaThemeAsset::LoadTheme(Theme);
+        if (!TestNotNull(TEXT("Theme data asset"),Art)) continue;
+        TestNotNull(TEXT("Continuous floor"),Art->FloorMaterialA.Get());
+        TestNotNull(TEXT("Perimeter material"),Art->DeckMaterial.Get());
+        TestNotNull(TEXT("Preview floor"),Art->PreviewFloor.Get());
+        TestFalse(TEXT("Perimeter props disabled by default"),Art->bShowPerimeterDressing);
+        TestTrue(TEXT("Multiple distinct perimeter props"),Art->DressingMaterials.Num() >= 3);
+        for (const auto& Sprite : Art->DressingMaterials) TestNotNull(TEXT("Sprite material"),Sprite.Get());
+        FloorMaterials.Add(Art->FloorMaterialA.Get());
+    }
+    TestEqual(TEXT("Three distinct floor materials"),FloorMaterials.Num(),3);
+    for(int32 Size : {8,16,32})
+    {
+        const TArray<FBox2D> Bounds=UAWArenaThemeAsset::DressingBounds(Size,Size);
+        TestTrue(TEXT("Decorations present"),Bounds.Num()>=8);
+        for(const FBox2D& B:Bounds)
+        {
+            TestTrue(TEXT("No decoration enters playable squares"),B.Max.X<=0.f || B.Min.X>=Size || B.Max.Y<=0.f || B.Min.Y>=Size);
+            TestTrue(TEXT("Decoration fits visible margin"),B.Min.X>=-1.25f&&B.Min.Y>=-1.25f&&B.Max.X<=Size+1.25f&&B.Max.Y<=Size+1.25f);
+        }
+    }
     return true;
 }
 

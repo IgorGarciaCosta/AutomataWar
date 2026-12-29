@@ -23,6 +23,7 @@
 #include "Components/TextBlock.h"
 #include "Components/Widget.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/Texture2D.h"
 #include "UObject/Class.h"
 
 namespace
@@ -223,7 +224,8 @@ void UAWArenaSelectionScreen::BuildSelector()
     const TCHAR *Descriptions[] = {TEXT("GRAPHITE / AMBER"),TEXT("DARK GLASS / CYAN"),TEXT("VIOLET / NEON")};
     for (int32 I=0; I<3; ++I)
     {
-        const FAWArenaThemeStyle Style = UAWArenaThemeAsset::DefaultStyle(static_cast<EAWArenaTheme>(I));
+        const UAWArenaThemeAsset* Art = UAWArenaThemeAsset::LoadTheme(static_cast<EAWArenaTheme>(I));
+        const FAWArenaThemeStyle Style = Art ? Art->Style : UAWArenaThemeAsset::DefaultStyle(static_cast<EAWArenaTheme>(I));
         UButton *Button = WidgetTree->ConstructWidget<UButton>();
         UVerticalBox *Card = WidgetTree->ConstructWidget<UVerticalBox>();
         Button->SetContent(Card);
@@ -247,6 +249,12 @@ void UAWArenaSelectionScreen::BuildSelector()
                 USizeBox *Box = WidgetTree->ConstructWidget<USizeBox>();
                 Box->SetHeightOverride(17.f);
                 Box->SetWidthOverride(24.f);
+                if (Art && Art->PreviewFloor && !bCover)
+                {
+                    UImage* Image = WidgetTree->ConstructWidget<UImage>();
+                    Image->SetBrushFromTexture(Art->PreviewFloor.Get());
+                    Box->SetContent(Image);
+                }
                 Tile->SetContent(Box);
                 UHorizontalBoxSlot *LayoutSlot = Line->AddChildToHorizontalBox(Tile);
                 LayoutSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));

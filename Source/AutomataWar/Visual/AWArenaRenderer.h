@@ -118,6 +118,7 @@ protected:
     TMap<EAWArenaTheme, TObjectPtr<UAWArenaThemeAsset>> ThemeOverrides;
     EAWArenaTheme ActiveTheme = EAWArenaTheme::Industrial;
     FAWArenaThemeStyle ActiveStyle;
+    UPROPERTY(Transient) TObjectPtr<UAWArenaThemeAsset> ActiveArt;
 
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
     TObjectPtr<UExponentialHeightFogComponent> RetroFog;

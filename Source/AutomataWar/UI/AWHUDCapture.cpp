@@ -48,7 +48,7 @@ void UAWHUDWidget::RunCaptureMode()
         OnDifficultySelected(EAWDifficulty::Normal);
         if (ArenaSelectionScreenWidget)
         {
-            ArenaSelectionScreenWidget->SelectSize(EAWArenaSize::Standard);
+            ArenaSelectionScreenWidget->SelectSize(CaptureMode.Contains(TEXT("Compact")) ? EAWArenaSize::Compact : CaptureMode.Contains(TEXT("Expanded")) ? EAWArenaSize::Expanded : EAWArenaSize::Standard);
             const EAWArenaTheme Theme = CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic :
                 CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade : EAWArenaTheme::Industrial;
             ArenaSelectionScreenWidget->SelectTheme(Theme);

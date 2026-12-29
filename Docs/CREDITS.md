@@ -134,3 +134,6 @@ The following project-authored assets are stored as Unreal content. Imported thi
 - `Content/Maps/L_AutomataArena.umap`
 
 The imported tanks and all level dressing are presentation-only. Their transforms, materials, collision settings, and visual variants never feed back into the deterministic simulation.
+
+## Arena theme art
+The active arena themes use freely licensed CC0 floor textures and decorative props from Poly Haven, Syntaxes of Play, 3dmodelscc0 and Polyy.AI. See Docs/ArenaArt/Approved/README.md for author names, original source URLs, licenses and transformations. Original internal prototype material parents remain project-authored.

@@ -5,6 +5,10 @@
 #include "AutomataWar/Game/AWMatchTypes.h"
 #include "AWArenaTheme.generated.h"
 
+class UMaterialInterface;
+class UStaticMesh;
+class UTexture2D;
+
 /** All arena art direction is data; it is never read by the simulation. */
 USTRUCT(BlueprintType)
 struct FAWArenaThemeStyle
@@ -30,5 +34,22 @@ class AUTOMATAWAR_API UAWArenaThemeAsset : public UDataAsset
     GENERATED_BODY()
 public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FAWArenaThemeStyle Style;
+    // Authored resources: continuous surface and non-interactive perimeter art.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> FloorMaterialA;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> FloorMaterialB;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> DeckMaterial;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> CoverMaterial;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> DecorationMaterial;
+    /** Optional perimeter decorations; disabled by default for a cleaner arena. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") bool bShowPerimeterDressing = false;
+    /** Masked sprites distributed only outside the playable board. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TArray<TObjectPtr<UMaterialInterface>> DressingMaterials;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UStaticMesh> CoverMesh;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewFloor;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewCover;
     static FAWArenaThemeStyle DefaultStyle(EAWArenaTheme Theme);
+    static UAWArenaThemeAsset* LoadTheme(EAWArenaTheme Theme);
+    static int32 FloorVariant(int32 X, int32 Y);
+    /** Rectangles in cell units, deliberately outside the arena. */
+    static TArray<FBox2D> DressingBounds(int32 Width, int32 Height);
 };

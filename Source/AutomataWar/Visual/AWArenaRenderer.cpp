@@ -75,9 +75,12 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
 {
     ActiveTheme = Theme;
     ActiveStyle = UAWArenaThemeAsset::DefaultStyle(Theme);
+    ActiveArt = UAWArenaThemeAsset::LoadTheme(Theme);
     if (const TObjectPtr<UAWArenaThemeAsset> *Override = ThemeOverrides.Find(Theme))
         if (*Override)
-            ActiveStyle = (*Override)->Style;
+            ActiveArt = *Override;
+    if (ActiveArt)
+        ActiveStyle = ActiveArt->Style;
     RetroFog->SetFogInscatteringColor(ActiveStyle.Fog);
     RetroFog->SetFogMaxOpacity(Theme == EAWArenaTheme::Holographic ? 0.025f : 0.05f);
     ClearAllPlanProjections();
@@ -120,6 +123,10 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
         AActor *Actor = *It;
         FVector Location = Actor->GetActorLocation();
         FVector Scale = Actor->GetActorScale3D();
+
+        // The textured perimeter modules replace the legacy solid rails.
+        if (Actor->ActorHasTag(ArenaRailSouthTag) || Actor->ActorHasTag(ArenaRailNorthTag) || Actor->ActorHasTag(ArenaRailWestTag) || Actor->ActorHasTag(ArenaRailEastTag))
+            Actor->SetActorHiddenInGame(ActiveArt && ActiveArt->DeckMaterial);
 
         if (Actor->ActorHasTag(ArenaGroundTag))
         {
@@ -295,125 +302,94 @@ void AAWArenaRenderer::BuildFloorGrid(int32 Width, int32 Height)
 {
     FloorMesh->ClearAllMeshSections();
     const float Cell = AWVisualConfig::CellSize;
-    const float Gap = ActiveTheme == EAWArenaTheme::Industrial ? 1.25f : 0.5f;
-    AWRetro::FPanels Tiles[2];
-    for (int32 Y = 0; Y < Height; ++Y)
-        for (int32 X = 0; X < Width; ++X)
-            Tiles[(X+Y)%2].Rect(X*Cell+Gap,Y*Cell+Gap,(X+1)*Cell-Gap,(Y+1)*Cell-Gap,AWVisualConfig::FloorZ+0.3f);
-    UMaterialInterface *Deck = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaThemeDeck);
-    if (!Deck) Deck = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Robot);
-    for (int32 I = 0; I < 2; ++I)
+    AWRetro::FPanels Surface;
+    // One continuous sheet: world-scale UVs instead of a 1x1 texture on every cell.
+    Surface.Rect(0.f,0.f,Width*Cell,Height*Cell,AWVisualConfig::FloorZ+0.3f);
+    for (int32 I=0; I<Surface.Vertices.Num(); ++I)
+        Surface.UVs[I] = FVector2D(Surface.Vertices[I].X,Surface.Vertices[I].Y)/(4.f*Cell);
+    for (int32 T=0; T<Surface.Triangles.Num(); T+=3)
+        Swap(Surface.Triangles[T+1],Surface.Triangles[T+2]);
+    FloorMesh->CreateMeshSection(0,Surface.Vertices,Surface.Triangles,Surface.Normals,Surface.UVs,Surface.Colors,TArray<FProcMeshTangent>(),false);
+    if (ActiveArt && ActiveArt->FloorMaterialA)
+        FloorMesh->SetMaterial(0,ActiveArt->FloorMaterialA);
+    else if (UMaterialInterface* Deck = LoadObject<UMaterialInterface>(nullptr,AWVisualAssets::M_ArenaThemeDeck))
     {
-        AWRetro::FPanels &P = Tiles[I];
-        // Unreal front-face winding for upward-facing opaque tiles.
-        for (int32 T=0; T<P.Triangles.Num(); T+=3)
-            Swap(P.Triangles[T+1],P.Triangles[T+2]);
-        FloorMesh->CreateMeshSection(I,P.Vertices,P.Triangles,P.Normals,P.UVs,P.Colors,TArray<FProcMeshTangent>(),false);
-        if (Deck)
-        {
-            UMaterialInstanceDynamic *Mat = UMaterialInstanceDynamic::Create(Deck, FloorMesh);
-            Mat->SetVectorParameterValue(TEXT("BaseColor"), (I == 0 ? ActiveStyle.FloorA : ActiveStyle.FloorB)*0.68f);
-            Mat->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
-            Mat->SetScalarParameterValue(TEXT("Roughness"),0.94f);
-            Mat->SetScalarParameterValue(TEXT("Metallic"),0.f);
-            FloorMesh->SetMaterial(I, Mat);
-        }
+        UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Deck,FloorMesh);
+        Mat->SetVectorParameterValue(TEXT("BaseColor"),ActiveStyle.FloorA);
+        Mat->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
+        Mat->SetScalarParameterValue(TEXT("Roughness"),0.94f);
+        Mat->SetScalarParameterValue(TEXT("Metallic"),0.f);
+        FloorMesh->SetMaterial(0,Mat);
     }
-
 }
 
 void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
 {
     RetroGrid->ClearAllMeshSections();
     const float Cell = AWVisualConfig::CellSize;
-    const float W = Width * Cell, H = Height * Cell;
-    const float Z = AWVisualConfig::FloorZ + 0.7f;
-    AWRetro::FPanels Grid, Edge, Markers, Deck;
-    for (int32 X = 0; X <= Width; ++X)
-    {
-        const float P = X * Cell;
-        const float Half = ActiveStyle.GridHalfWidth * (X % 4 == 0 ? 1.65f : 1.f);
-        Grid.Rect(P-Half, 0.f, P+Half, H, Z);
-    }
-    for (int32 Y = 0; Y <= Height; ++Y)
-    {
-        const float P = Y * Cell;
-        const float Half = ActiveStyle.GridHalfWidth * (Y % 4 == 0 ? 1.65f : 1.f);
-        Grid.Rect(0.f, P-Half, W, P+Half, Z);
-    }
-    // Double outer rail with restrained amber telemetry ticks at each cell.
-    Edge.Rect(-9.f, -9.f, W+9.f, -6.f, Z);
-    Edge.Rect(-9.f, H+6.f, W+9.f, H+9.f, Z);
-    Edge.Rect(-9.f, -6.f, -6.f, H+6.f, Z);
-    Edge.Rect(W+6.f, -6.f, W+9.f, H+6.f, Z);
-    for (int32 X = 0; X < Width; ++X)
-    {
-        const float P = (X + 0.5f) * Cell;
-        const float Len = X % 5 == 0 ? 20.f : 10.f;
-        Edge.Rect(P-1.7f, -9.f-Len, P+1.7f, -9.f, Z);
-        Edge.Rect(P-1.7f, H+9.f, P+1.7f, H+9.f+Len, Z);
-    }
-    for (int32 Y = 0; Y < Height; ++Y)
-    {
-        const float P = (Y + 0.5f) * Cell;
-        Edge.Rect(-22.f, P-1.5f, -9.f, P+1.5f, Z);
-        Edge.Rect(W+9.f, P-1.5f, W+22.f, P+1.5f, Z);
-    }
-    for (const float X : {0.f, W})
-        for (const float Y : {0.f, H})
-            Markers.Rect(X-5.f, Y-5.f, X+5.f, Y+5.f, Z+0.15f);
-    // Industrial deck panels outside the playable cells. Use blank channels between panels.
-    for (int32 X = 0; X < Width; ++X)
-    {
-        const float P = X*Cell;
-        Deck.Rect(P+5.f,-42.f,P+Cell-5.f,-30.f,Z);
-        Deck.Rect(P+5.f,H+30.f,P+Cell-5.f,H+42.f,Z);
-    }
-    for (int32 Y = 0; Y < Height; ++Y)
-    {
-        const float P = Y*Cell;
-        Deck.Rect(-42.f,P+5.f,-30.f,P+Cell-5.f,Z);
-        Deck.Rect(W+30.f,P+5.f,W+42.f,P+Cell-5.f,Z);
-    }
-    AWRetro::FPanels Motif;
-    if (ActiveTheme == EAWArenaTheme::Industrial)
-    {
-        // Inset hazard blocks on the non-playable perimeter.
-        for (int32 X = 0; X < Width; ++X)
+    const float W=Width*Cell,H=Height*Cell,Z=AWVisualConfig::FloorZ+0.72f;
+    const float Margin = 1.25f*Cell;
+    AWRetro::FPanels Grid, Edge, Corners, Deck;
+    // A uniform hairline grid, with no alternating tile fill, gaps, or major lines.
+    const float Half = ActiveStyle.GridHalfWidth;
+    for (int32 X=1;X<Width;++X) Grid.Rect(X*Cell-Half,0.f,X*Cell+Half,H,Z);
+    for (int32 Y=1;Y<Height;++Y) Grid.Rect(0.f,Y*Cell-Half,W,Y*Cell+Half,Z);
+    // One restrained inset outline and short corner registration marks.
+    Edge.Rect(-1.2f,-1.2f,W+1.2f,0.f,Z);
+    Edge.Rect(-1.2f,H,W+1.2f,H+1.2f,Z);
+    Edge.Rect(-1.2f,0.f,0.f,H,Z);
+    Edge.Rect(W,0.f,W+1.2f,H,Z);
+    for (const float X : {0.f,W})
+        for (const float Y : {0.f,H})
         {
-            const float P = X*Cell;
-            for (int32 I = 0; I < 3; ++I)
-            {
-                Motif.Rect(P+12.f+I*25.f,-39.f,P+25.f+I*25.f,-31.f,Z+0.2f);
-                Motif.Rect(P+12.f+I*25.f,H+31.f,P+25.f+I*25.f,H+39.f,Z+0.2f);
-            }
+            const float SX=X==0.f?-1.f:1.f, SY=Y==0.f?-1.f:1.f;
+            const float X2=X+SX*16.f,Y2=Y+SY*16.f;
+            Corners.Rect(FMath::Min(X,X2),Y-1.8f,FMath::Max(X,X2),Y+1.8f,Z+0.1f);
+            Corners.Rect(X-1.8f,FMath::Min(Y,Y2),X+1.8f,FMath::Max(Y,Y2),Z+0.1f);
         }
-    }
-    else if (ActiveTheme == EAWArenaTheme::Holographic)
+    const float DZ=AWVisualConfig::FloorZ+0.4f;
+    Deck.Rect(-Margin,-Margin,W+Margin,0.f,DZ);
+    Deck.Rect(-Margin,H,W+Margin,H+Margin,DZ);
+    Deck.Rect(-Margin,0.f,0.f,H,DZ);
+    Deck.Rect(W,0.f,W+Margin,H,DZ);
+    for(int32 I=0;I<Deck.Vertices.Num();++I)
+        Deck.UVs[I]=FVector2D(Deck.Vertices[I].X,Deck.Vertices[I].Y)/(4.f*Cell);
+    Grid.Apply(RetroGrid,0,ActiveStyle.Grid,ActiveStyle.GridIntensity,0.48f);
+    Edge.Apply(RetroGrid,1,ActiveStyle.Border,ActiveStyle.BorderIntensity*0.22f,0.65f);
+    Corners.Apply(RetroGrid,2,ActiveStyle.Accent,ActiveStyle.BorderIntensity*0.34f,0.85f);
+    auto ApplyArt=[this](AWRetro::FPanels& P,int32 Section,UMaterialInterface* Material)
     {
-        for (int32 Y=0;Y<=Height;Y+=2)
-            for (int32 X=0;X<=Width;X+=2)
-                Motif.Rect(X*Cell-2.4f,Y*Cell-2.4f,X*Cell+2.4f,Y*Cell+2.4f,Z+0.2f);
-    }
+        if(!Material||P.Vertices.IsEmpty()) return;
+        for(int32 T=0;T<P.Triangles.Num();T+=3) Swap(P.Triangles[T+1],P.Triangles[T+2]);
+        RetroGrid->CreateMeshSection(Section,P.Vertices,P.Triangles,P.Normals,P.UVs,P.Colors,TArray<FProcMeshTangent>(),false);
+        RetroGrid->SetMaterial(Section,Material);
+    };
+    if(ActiveArt && ActiveArt->DeckMaterial)
+        ApplyArt(Deck,3,ActiveArt->DeckMaterial);
     else
+        Deck.Apply(RetroGrid,3,ActiveStyle.Surround,0.16f,0.8f);
+
+    // Small fixed scenery clusters. Mesh sections are grouped by sprite material;
+    // they are non-colliding, never inside a playable square and never in sim state.
+    if(ActiveArt && ActiveArt->bShowPerimeterDressing && !ActiveArt->DressingMaterials.IsEmpty())
     {
-        // Pixel blocks, spaced in alternating patterns outside the board.
-        for (int32 X=0;X<Width;++X)
-            for (int32 I=0;I<4;++I)
-            {
-                const float P=X*Cell+8.f+I*22.f;
-                if ((X+I)%2==0)
-                {
-                    Motif.Rect(P,-42.f,P+13.f,-28.f,Z+0.2f);
-                    Motif.Rect(P,H+28.f,P+13.f,H+42.f,Z+0.2f);
-                }
-            }
+        const int32 N=ActiveArt->DressingMaterials.Num();
+        TArray<AWRetro::FPanels> Props;
+        Props.SetNum(N);
+        const TArray<FBox2D> Bounds=UAWArenaThemeAsset::DressingBounds(Width,Height);
+        for(int32 I=0;I<Bounds.Num();++I)
+        {
+            const FBox2D& B=Bounds[I];
+            AWRetro::FPanels& P=Props[I%N];
+            const int32 V=P.UVs.Num();
+            P.Rect(B.Min.X*Cell,B.Min.Y*Cell,B.Max.X*Cell,B.Max.Y*Cell,Z+0.3f);
+            // Camera looks along -Z with screen right along +Y.
+            P.UVs[V]=FVector2D(0,1); P.UVs[V+1]=FVector2D(0,0);
+            P.UVs[V+2]=FVector2D(1,0); P.UVs[V+3]=FVector2D(1,1);
+        }
+        for(int32 I=0;I<N;++I)
+            ApplyArt(Props[I],4+I,ActiveArt->DressingMaterials[I]);
     }
-    Grid.Apply(RetroGrid,0,ActiveStyle.Grid,ActiveStyle.GridIntensity*0.28f,0.85f);
-    Edge.Apply(RetroGrid,1,ActiveStyle.Border,ActiveStyle.BorderIntensity*0.48f);
-    Markers.Apply(RetroGrid,2,ActiveStyle.Accent,ActiveStyle.BorderIntensity*0.48f);
-    Deck.Apply(RetroGrid,3,ActiveStyle.Surround,0.22f,0.8f);
-    Motif.Apply(RetroGrid,4,ActiveStyle.Accent,ActiveStyle.BorderIntensity*0.28f,0.9f);
 }
 
 void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray<Automata::CellType> &Grid)
@@ -449,7 +425,7 @@ void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray
                 SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
                 if (ATableObstable *Obstacle = GetWorld()->SpawnActor<ATableObstable>(ObstacleClass, Pos, FRotator::ZeroRotator, SpawnParameters))
                 {
-                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent);
+                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent, ActiveArt ? ActiveArt->CoverMesh.Get() : nullptr, ActiveArt ? ActiveArt->CoverMaterial.Get() : nullptr);
                     Obstacles.Add(CellIdx, Obstacle);
                 }
 

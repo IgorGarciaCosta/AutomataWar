@@ -10,6 +10,7 @@ class UMaterialInterface;
 class UProceduralMeshComponent;
 class UNiagaraSystem;
 class USceneComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTableObstableHealthWidget;
 class UWidgetComponent;
@@ -26,7 +27,7 @@ public:
     virtual void OnConstruction(const FTransform &Transform) override;
 
     /** Configure the grid identity and deterministic visual variant selected by the arena renderer. */
-    void InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme = EAWArenaTheme::Industrial, FLinearColor BorderColor = FLinearColor(1.f,0.42f,0.065f), FLinearColor AccentColor = FLinearColor(0.07f,0.76f,0.92f));
+    void InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme = EAWArenaTheme::Industrial, FLinearColor BorderColor = FLinearColor(1.f,0.42f,0.065f), FLinearColor AccentColor = FLinearColor(0.07f,0.76f,0.92f), UStaticMesh* AuthoredMesh = nullptr, UMaterialInterface* AuthoredMaterial = nullptr);
 
     /** Apply replay-visible health when a projectile arrives or navigation restores a snapshot. */
     void SetHealth(int32 NewHealth);

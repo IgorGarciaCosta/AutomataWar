@@ -58,7 +58,7 @@ void ATableObstable::BeginPlay()
     RefreshHealthWidget();
 }
 
-void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme, FLinearColor BorderColor, FLinearColor AccentColor)
+void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme, FLinearColor BorderColor, FLinearColor AccentColor, UStaticMesh* AuthoredMesh, UMaterialInterface* AuthoredMaterial)
 {
     CellIndex = InCellIndex;
 
@@ -73,17 +73,25 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
         Scale.Z *= 0.65f;
     else if (Theme == EAWArenaTheme::Arcade)
         Scale = FVector(0.76f,0.76f,0.58f + 0.08f*(VisualVariant%2));
+    if (AuthoredMesh)
+        ObstacleMesh->SetStaticMesh(AuthoredMesh);
     ObstacleMesh->SetRelativeScale3D(Scale);
     ObstacleMesh->SetRelativeLocation(FVector(0.f, 0.f, Scale.Z * 50.f));
     HealthWidget->SetRelativeLocation(FVector(0.f, 0.f, Scale.Z * 100.f + 20.f));
 
-    if (ObstacleMaterial)
+    if (AuthoredMaterial)
+    {
+        // The imported kit uses fixed UVs; avoid replacing its painted palette.
+        for (int32 Slot = 0; Slot < ObstacleMesh->GetNumMaterials(); ++Slot)
+            ObstacleMesh->SetMaterial(Slot, AuthoredMaterial);
+    }
+    else if (ObstacleMaterial)
     {
         ObstacleMesh->SetMaterial(0, ObstacleMaterial);
         DynamicMaterial = ObstacleMesh->CreateDynamicMaterialInstance(0);
         if (DynamicMaterial)
         {
-            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"),InColor * 0.24f);
+            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"),InColor * 0.78f);
             DynamicMaterial->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
             DynamicMaterial->SetScalarParameterValue(TEXT("Roughness"),0.82f);
             DynamicMaterial->SetScalarParameterValue(TEXT("Metallic"),0.12f);
@@ -109,8 +117,12 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
                 if ((I+J)%2 == 0)
                     Slots.Rect(-X+9.f+I*16.f,-Y+9.f+J*16.f,-X+17.f+I*16.f,-Y+17.f+J*16.f,Z+0.2f);
     }
-    Border.Apply(PanelTrim, 0, BorderColor, Theme == EAWArenaTheme::Holographic ? 0.18f : 0.13f, 0.88f);
-    Slots.Apply(PanelTrim, 1, AccentColor, Theme == EAWArenaTheme::Industrial ? 0.06f : 0.14f, 0.8f);
+    // Authored geometry and texture supply the details; retain only the fallback trim.
+    if (!AuthoredMesh || !AuthoredMaterial)
+    {
+        Border.Apply(PanelTrim, 0, BorderColor, Theme == EAWArenaTheme::Holographic ? 0.10f : 0.07f, 0.88f);
+        Slots.Apply(PanelTrim, 1, AccentColor, Theme == EAWArenaTheme::Industrial ? 0.035f : 0.055f, 0.8f);
+    }
     ResetHealth();
 }
 

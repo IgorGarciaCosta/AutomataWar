@@ -51,8 +51,21 @@ void AAWIsometricCamera::FrameArena(int32 GridWidth, int32 GridHeight, float Cel
     const float ArenaHeight = GridHeight * CellSize;
     const FVector Center(ArenaWidth * 0.5f, ArenaHeight * 0.5f, 0.f);
     const float ArenaSpan = FMath::Max(ArenaWidth, ArenaHeight);
-    const float FramingWidth = ArenaSpan * 1.08f;
+    // Frame the complete decorated border at every grid dimension.
+    const float FramingWidth = (ArenaSpan + 2.5f * CellSize) * 1.035f;
 
+    // Blueprint component templates can retain older auto-exposure settings;
+    // reapply the intended capture settings to the live instance after loading.
+    FPostProcessSettings& PP = ArenaCapture->PostProcessSettings;
+    PP.bOverride_AutoExposureMethod = true;
+    PP.AutoExposureMethod = AEM_Manual;
+    PP.bOverride_AutoExposureBias = true;
+    PP.AutoExposureBias = 2.5f;
+    PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+    PP.AutoExposureApplyPhysicalCameraExposure = false;
+    PP.bOverride_BloomIntensity = true;
+    PP.BloomIntensity = 0.12f;
+    ArenaCapture->PostProcessBlendWeight = 1.f;
     Camera->SetOrthoWidth(FramingWidth);
     ArenaCapture->OrthoWidth = FramingWidth;
     SetActorLocation(Center + FVector(0.f, 0.f, ArenaSpan * 0.5f));
@@ -72,3 +85,4 @@ void AAWIsometricCamera::EnsureRenderTarget()
     ArenaRenderTarget->UpdateResourceImmediate(true);
     ArenaCapture->TextureTarget = ArenaRenderTarget;
 }
+
