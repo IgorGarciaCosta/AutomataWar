@@ -63,6 +63,31 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
     CellIndex = InCellIndex;
 
     const int32 VisualVariant = FMath::Abs(InVisualVariant) % 4;
+    // Author-selected geometry is presentation only. Fit the source proportions
+    // inside the original cell and keep the bottom on the board.
+    if (AuthoredMesh && AuthoredMaterial)
+    {
+        const FBox Bounds = AuthoredMesh->GetBoundingBox();
+        const FVector Size = Bounds.GetSize();
+        const float Longest = FMath::Max(Size.X, Size.Y);
+        if (Longest > KINDA_SMALL_NUMBER && Bounds.IsValid)
+        {
+            const float ScaleFactor = (0.88f * AWVisualConfig::CellSize) / Longest;
+            const FRotator Facing(0.f, (VisualVariant == 2 || VisualVariant == 3) ? 90.f : 0.f, 0.f);
+            const FVector Center = Bounds.GetCenter();
+            const FVector OriginOffset(-Center.X * ScaleFactor, -Center.Y * ScaleFactor, -Bounds.Min.Z * ScaleFactor);
+            ObstacleMesh->SetStaticMesh(AuthoredMesh);
+            ObstacleMesh->SetRelativeScale3D(FVector(ScaleFactor));
+            ObstacleMesh->SetRelativeRotation(Facing);
+            ObstacleMesh->SetRelativeLocation(Facing.RotateVector(OriginOffset) + FVector(0.f, 0.f, 0.5f));
+            for (int32 Slot=0; Slot<ObstacleMesh->GetNumMaterials(); ++Slot)
+                ObstacleMesh->SetMaterial(Slot, AuthoredMaterial);
+            HealthWidget->SetRelativeLocation(FVector(0.f, 0.f, Size.Z * ScaleFactor + 20.f));
+            PanelTrim->ClearAllMeshSections();
+            ResetHealth();
+            return;
+        }
+    }
     const FVector VariantScales[] = {
         FVector(0.82f, 0.82f, 0.56f),
         FVector(0.88f, 0.48f, 0.52f),

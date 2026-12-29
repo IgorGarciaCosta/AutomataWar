@@ -137,3 +137,4 @@ The imported tanks and all level dressing are presentation-only. Their transform
 
 ## Arena theme art
 The active arena themes use freely licensed CC0 floor textures and decorative props from Poly Haven, Syntaxes of Play, 3dmodelscc0 and Polyy.AI. See Docs/ArenaArt/Approved/README.md for author names, original source URLs, licenses and transformations. Original internal prototype material parents remain project-authored.
+- **Orbital Utility** cargo crate and safety barricade by Polyhangar, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): https://polyhangar.itch.io/orbital-utility-low-poly-sci-fi-props-cc0. Recolored per theme; see Docs/ArenaArt/Orbital.

@@ -1,0 +1,3 @@
+# Orbital Utility cover models (CC0)
+Source: Polyhangar, Orbital Utility — https://polyhangar.itch.io/orbital-utility-low-poly-sci-fi-props-cc0
+Acquired 2026-12-29; CC0-1.0 license included. Only cargo_crate.glb (244 triangles) and safety_barricade.glb (400 triangles) are used. PrepareOrbital.py imports the two source meshes and bakes theme-specific vertex colors without changing their geometry. ImportOrbital.py imports the FBXs and sets the visual resources on the three theme data assets. All cover placement, health, damage, collision rules and simulation remain unchanged. The mesh size and orientation are presentation-only and fit within the cell.

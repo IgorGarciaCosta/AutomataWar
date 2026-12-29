@@ -44,7 +44,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") bool bShowPerimeterDressing = false;
     /** Masked sprites distributed only outside the playable board. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TArray<TObjectPtr<UMaterialInterface>> DressingMaterials;
+    /** Same cover cell, distinct approved decorative geometry. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UStaticMesh> CoverMesh;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UStaticMesh> CoverAlternateMesh;
+    UStaticMesh* CoverMeshForVariant(int32 Variant) const
+    {
+        const int32 Type = FMath::Abs(Variant) % 4;
+        return (Type == 1 || Type == 2) && CoverAlternateMesh ? CoverAlternateMesh.Get() : CoverMesh.Get();
+    }
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewFloor;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewCover;
     static FAWArenaThemeStyle DefaultStyle(EAWArenaTheme Theme);

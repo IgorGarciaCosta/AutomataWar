@@ -425,7 +425,7 @@ void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray
                 SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
                 if (ATableObstable *Obstacle = GetWorld()->SpawnActor<ATableObstable>(ObstacleClass, Pos, FRotator::ZeroRotator, SpawnParameters))
                 {
-                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent, ActiveArt ? ActiveArt->CoverMesh.Get() : nullptr, ActiveArt ? ActiveArt->CoverMaterial.Get() : nullptr);
+                    Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent, ActiveArt ? ActiveArt->CoverMeshForVariant(CoverIdx) : nullptr, ActiveArt ? ActiveArt->CoverMaterial.Get() : nullptr);
                     Obstacles.Add(CellIdx, Obstacle);
                 }
 

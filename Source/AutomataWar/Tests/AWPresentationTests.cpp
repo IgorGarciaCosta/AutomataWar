@@ -71,6 +71,13 @@ bool FArenaAuthoredKits::RunTest(const FString& Parameters)
         TestNotNull(TEXT("Continuous floor"),Art->FloorMaterialA.Get());
         TestNotNull(TEXT("Perimeter material"),Art->DeckMaterial.Get());
         TestNotNull(TEXT("Preview floor"),Art->PreviewFloor.Get());
+        TestNotNull(TEXT("Orbital cargo crate"),Art->CoverMesh.Get());
+        TestNotNull(TEXT("Orbital safety barricade"),Art->CoverAlternateMesh.Get());
+        TestNotNull(TEXT("Orbital vertex color material"),Art->CoverMaterial.Get());
+        TestTrue(TEXT("Both cover types differ"),Art->CoverMesh != Art->CoverAlternateMesh);
+        TestEqual(TEXT("Variant zero selects crate"),Art->CoverMeshForVariant(0),Art->CoverMesh.Get());
+        TestEqual(TEXT("Variant one selects barricade"),Art->CoverMeshForVariant(1),Art->CoverAlternateMesh.Get());
+        TestEqual(TEXT("Variant two selects rotated barricade"),Art->CoverMeshForVariant(2),Art->CoverAlternateMesh.Get());
         TestFalse(TEXT("Perimeter props disabled by default"),Art->bShowPerimeterDressing);
         TestTrue(TEXT("Multiple distinct perimeter props"),Art->DressingMaterials.Num() >= 3);
         for (const auto& Sprite : Art->DressingMaterials) TestNotNull(TEXT("Sprite material"),Sprite.Get());
