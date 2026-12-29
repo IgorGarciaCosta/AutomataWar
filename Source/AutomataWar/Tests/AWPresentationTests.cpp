@@ -261,12 +261,12 @@ bool FVFXAssetContract::RunTest(const FString &Parameters)
                     bUsesPickupMaterial |= Sprite->Material == PickupMaterial;
     TestTrue(TEXT("Pickup system renders the Kenney star material"), bUsesPickupMaterial);
 
-    UMetaData *MetaData = Impact->GetOutermost()->GetMetaData();
+    FMetaData &MetaData = Impact->GetOutermost()->GetMetaData();
     TestEqual(TEXT("Impact uses the SimpleExplosion source"),
-              FString(MetaData->GetValue(Impact, TEXT("AutomataWar.SourcePackage"))),
+              FString(MetaData.GetValue(Impact, TEXT("AutomataWar.SourcePackage"))),
               FString(TEXT("/Niagara/DefaultAssets/Templates/Systems/SimpleExplosion.SimpleExplosion")));
     TestEqual(TEXT("Pickup uses the radial burst source"),
-              FString(Pickup->GetOutermost()->GetMetaData()->GetValue(Pickup, TEXT("AutomataWar.SourcePackage"))),
+              FString(Pickup->GetOutermost()->GetMetaData().GetValue(Pickup, TEXT("AutomataWar.SourcePackage"))),
               FString(TEXT("/Niagara/DefaultAssets/Templates/Systems/RadialBurst.RadialBurst")));
     TestTrue(TEXT("Shield shell is translucent"), ShieldMaterial->GetBlendMode() == BLEND_Translucent);
     TestTrue(TEXT("Shield shell is unlit energy"),

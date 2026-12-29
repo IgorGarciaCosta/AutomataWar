@@ -6,8 +6,9 @@ public class AutomataWarEditorTarget : TargetRules
     public AutomataWarEditorTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Editor;
-        DefaultBuildSettings = BuildSettingsVersion.V5;
-        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5;
+        DefaultBuildSettings = BuildSettingsVersion.V8;
+        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
+        bForceIncludeTestsFolder = true;
         ExtraModuleNames.AddRange(new[] { "AutomataWar", "AutomataWarEditor" });
     }
 }
