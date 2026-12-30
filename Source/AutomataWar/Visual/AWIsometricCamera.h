@@ -2,9 +2,9 @@
 
 /**
  * @file AWIsometricCamera.h
- * @brief Fixed top-down camera actor framing the arena inside the HUD viewport.
+ * @brief Fixed oblique camera actor framing the arena inside the HUD viewport.
  *
- * Uses orthographic projection so the tactical grid has no perspective distortion.
+ * Supports perspective and orthographic projection with adaptive framing.
  * No player control; purely presentation. Set as view target at match start.
  */
 
@@ -17,7 +17,7 @@ class USceneCaptureComponent2D;
 class UTextureRenderTarget2D;
 
 /**
- * @brief Orthographic camera providing a direct top-down view of the arena.
+ * @brief Camera providing a tilted tactical view of the arena.
  */
 UCLASS(Blueprintable)
 class AUTOMATAWAR_API AAWIsometricCamera : public AActor
@@ -25,7 +25,7 @@ class AUTOMATAWAR_API AAWIsometricCamera : public AActor
     GENERATED_BODY()
 
 public:
-    /** Create the fixed orthographic camera component. */
+    /** Create the fixed tactical camera component. */
     AAWIsometricCamera();
 
     /** Get the camera component. */
@@ -34,10 +34,20 @@ public:
     /** Return the square arena feed consumed by the gameplay HUD. */
     UTextureRenderTarget2D *GetArenaRenderTarget() const { return ArenaRenderTarget; }
 
+    static constexpr float PerspectiveFOV = 45.f;
+
+    /** Calculate a square camera frame for the complete decorated arena. */
+    static void CalculateArenaFrame(int32 GridWidth, int32 GridHeight, float CellSize, bool bPerspective,
+                                    FVector& OutLocation, FRotator& OutRotation, float& OutOrthoWidth);
+
     /** Reposition to frame a grid of given dimensions. */
     void FrameArena(int32 GridWidth, int32 GridHeight, float CellSize);
 
 protected:
+    /** Enable perspective for this level camera; disable for tactical orthographic framing. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+    bool bPerspectiveView = true;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
     TObjectPtr<UCameraComponent> Camera;
 

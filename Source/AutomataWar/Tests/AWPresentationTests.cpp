@@ -18,6 +18,7 @@
 #include "AutomataWar/Visual/AWVisualTypes.h"
 #include "AutomataWar/Visual/AWRetroStyle.h"
 #include "AutomataWar/Visual/AWArenaTheme.h"
+#include "AutomataWar/Visual/AWIsometricCamera.h"
 #include "Materials/Material.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -92,6 +93,65 @@ bool FArenaAuthoredKits::RunTest(const FString& Parameters)
         {
             TestTrue(TEXT("No decoration enters playable squares"),B.Max.X<=0.f || B.Min.X>=Size || B.Max.Y<=0.f || B.Min.Y>=Size);
             TestTrue(TEXT("Decoration fits visible margin"),B.Min.X>=-1.25f&&B.Min.Y>=-1.25f&&B.Max.X<=Size+1.25f&&B.Max.Y<=Size+1.25f);
+        }
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FObliqueCameraFraming, "AutomataWar.Visual.Camera.ObliqueFraming",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FObliqueCameraFraming::RunTest(const FString& Parameters)
+{
+    const float Cell = AWVisualConfig::CellSize;
+    for (const bool bPerspective : {false, true})
+    {
+        double PreviousDistance = 0.0;
+        float PreviousWidth = 0.f;
+        for (const FIntPoint Grid : { GetArenaGridSize(EAWArenaSize::Compact),
+                                      GetArenaGridSize(EAWArenaSize::Standard),
+                                      GetArenaGridSize(EAWArenaSize::Expanded), FIntPoint(32, 8) })
+        {
+            FVector Location;
+            FRotator Rotation;
+            float Width;
+            AAWIsometricCamera::CalculateArenaFrame(Grid.X, Grid.Y, Cell, bPerspective, Location, Rotation, Width);
+            TestTrue(TEXT("Camera has requested oblique angle"), Rotation.Equals(FRotator(-60.f,0.f,0.f)));
+            const FVector Center(Grid.X*Cell*0.5, Grid.Y*Cell*0.5, Cell*0.4);
+            const FVector Forward = Rotation.Vector();
+            const FVector Right = Rotation.RotateVector(FVector::RightVector);
+            const FVector Up = Rotation.RotateVector(FVector::UpVector);
+            if (bPerspective)
+            {
+                TestTrue(TEXT("Perspective camera frames the board slightly above its aim"),
+                         FVector::DotProduct(Center-Location,Up) > 0.0);
+                TestTrue(TEXT("Board center remains horizontally centered"),
+                         FMath::Abs(FVector::DotProduct(Center-Location,Right)) < 0.001);
+            }
+            else
+                TestTrue(TEXT("Camera aims at arena center"), (Center-Location).GetSafeNormal().Equals(Forward,0.0001));
+            const FVector Extent(Grid.X*Cell*0.5 + 1.25*Cell, Grid.Y*Cell*0.5 + 1.25*Cell, Cell);
+            for (const int32 X : {-1, 1})
+                for (const int32 Y : {-1, 1})
+                    for (const int32 Z : {-1, 1})
+                    {
+                        const FVector Offset = Center + FVector(Extent.X*X,Extent.Y*Y,Extent.Z*Z) - Location;
+                        const double Depth = FVector::DotProduct(Offset,Forward);
+                        const double HalfFrame = bPerspective ?
+                            Depth * FMath::Tan(FMath::DegreesToRadians(AAWIsometricCamera::PerspectiveFOV * 0.5)) :
+                            Width * 0.5;
+                        TestTrue(TEXT("Full corner inside horizontal frame"),
+                                 FMath::Abs(FVector::DotProduct(Offset,Right)) < HalfFrame);
+                        TestTrue(TEXT("Full corner inside vertical frame"),
+                                 FMath::Abs(FVector::DotProduct(Offset,Up)) < HalfFrame);
+                        TestTrue(TEXT("Full corner in front of camera"), Depth > Cell);
+                    }
+            if (Grid.X == Grid.Y)
+            {
+                TestTrue(TEXT("Orthographic width increases with arena size"), Width > PreviousWidth);
+                TestTrue(TEXT("Distance increases with arena size"), (Center-Location).Size() > PreviousDistance);
+                PreviousWidth = Width;
+                PreviousDistance = (Center-Location).Size();
+            }
         }
     }
     return true;

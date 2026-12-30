@@ -11,7 +11,7 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - `AWPlanVisualizationSubsystem.h/cpp` — Deterministic plan re-simulation and retained projection state
 - `AWTankActor.h/cpp` — Level-authored tank mesh, snapshot interpolation, and active-turn ring
 - `AWItem.h/cpp` — Shared pickup presentation used by four data-only Blueprint identities
-- `AWIsometricCamera.h/cpp` — Fixed orthographic scene capture supplying the square HUD arena feed
+- `AWIsometricCamera.h/cpp` — Fixed oblique scene capture (-60 degree pitch, 0 degree yaw); perspective (45 degree FOV) or orthographic, adapted to the complete arena bounds
 - `AWSpectatorPawn.h/cpp` — Minimal pawn (no movement, no collision)
 
 ## Design

@@ -131,7 +131,9 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
         if (Actor->ActorHasTag(ArenaGroundTag))
         {
             Actor->SetActorLocation(FVector(ArenaCenter.X, ArenaCenter.Y, Location.Z));
-            Actor->SetActorScale3D(FVector(Width * 2.f, Height * 2.f, Scale.Z));
+            // Extend the non-playable background past the square perspective frustum.
+            const float BackgroundSpan = FMath::Max(Width, Height) * 4.f;
+            Actor->SetActorScale3D(FVector(BackgroundSpan, BackgroundSpan, Scale.Z));
         }
         else if (Actor->ActorHasTag(ArenaFoundationTag))
         {

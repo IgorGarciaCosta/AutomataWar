@@ -45,14 +45,64 @@ AAWIsometricCamera::AAWIsometricCamera()
     ArenaCapture->PostProcessBlendWeight = 1.f;
 }
 
+void AAWIsometricCamera::CalculateArenaFrame(int32 GridWidth, int32 GridHeight, float CellSize, bool bPerspective,
+                                             FVector& OutLocation, FRotator& OutRotation, float& OutOrthoWidth)
+{
+    const double ArenaWidth = GridWidth * CellSize;
+    const double ArenaHeight = GridHeight * CellSize;
+    // Include the decorated perimeter and the height of cover, tanks and deck.
+    const FVector Center(ArenaWidth * 0.5, ArenaHeight * 0.5, CellSize * 0.4);
+    const FVector HalfExtents(ArenaWidth * 0.5 + 1.25 * CellSize,
+                              ArenaHeight * 0.5 + 1.25 * CellSize, CellSize);
+
+    // Lower the perspective camera's aim so the near edge no longer pulls
+    // the projected board toward the bottom of the square display.
+    const double ZOffset = bPerspective ? (FMath::Max(ArenaWidth, ArenaHeight) + 2.5 * CellSize) * 0.16 : 0.0;
+    const FVector AimCenter = Center - FVector(0.0, 0.0, ZOffset);
+
+    OutRotation = FRotator(-60.f, 0.f, 0.f);
+    const FVector Right = OutRotation.RotateVector(FVector::RightVector);
+    const FVector Up = OutRotation.RotateVector(FVector::UpVector);
+    const FVector Forward = OutRotation.Vector();
+    const auto ProjectedHalfExtent = [&HalfExtents](const FVector& Axis)
+    {
+        return FMath::Abs(Axis.X) * HalfExtents.X +
+               FMath::Abs(Axis.Y) * HalfExtents.Y +
+               FMath::Abs(Axis.Z) * HalfExtents.Z;
+    };
+
+    // Fit both projected dimensions to the square render target.
+    const double HalfWidth = FMath::Max(ProjectedHalfExtent(Right), ProjectedHalfExtent(Up));
+    OutOrthoWidth = static_cast<float>(2.0 * HalfWidth * 1.035);
+
+    // The width controls zoom; distance keeps the entire arena in front.
+    double Distance = FMath::Max(static_cast<double>(OutOrthoWidth) * 0.65,
+                                ProjectedHalfExtent(Forward) + 2.0 * CellSize);
+    if (bPerspective)
+    {
+        // In perspective a nearer corner projects larger. Solve for the
+        // distance required by each corner against both square-frustum axes.
+        const double TanHalfFOV = FMath::Tan(FMath::DegreesToRadians(PerspectiveFOV * 0.5));
+        for (int32 X : {-1, 1})
+            for (int32 Y : {-1, 1})
+                for (int32 Z : {-1, 1})
+                {
+                    const FVector Offset(HalfExtents.X*X, HalfExtents.Y*Y, HalfExtents.Z*Z + ZOffset);
+                    const double Radius = FMath::Max(FMath::Abs(FVector::DotProduct(Offset, Right)),
+                                                      FMath::Abs(FVector::DotProduct(Offset, Up)));
+                    const double Required = Radius * 1.035 / TanHalfFOV - FVector::DotProduct(Offset, Forward);
+                    Distance = FMath::Max(Distance, Required);
+                }
+    }
+    OutLocation = AimCenter - Forward * Distance;
+}
+
 void AAWIsometricCamera::FrameArena(int32 GridWidth, int32 GridHeight, float CellSize)
 {
-    const float ArenaWidth = GridWidth * CellSize;
-    const float ArenaHeight = GridHeight * CellSize;
-    const FVector Center(ArenaWidth * 0.5f, ArenaHeight * 0.5f, 0.f);
-    const float ArenaSpan = FMath::Max(ArenaWidth, ArenaHeight);
-    // Frame the complete decorated border at every grid dimension.
-    const float FramingWidth = (ArenaSpan + 2.5f * CellSize) * 1.035f;
+    FVector Location;
+    FRotator Rotation;
+    float FramingWidth;
+    CalculateArenaFrame(GridWidth, GridHeight, CellSize, bPerspectiveView, Location, Rotation, FramingWidth);
 
     // Blueprint component templates can retain older auto-exposure settings;
     // reapply the intended capture settings to the live instance after loading.
@@ -66,10 +116,15 @@ void AAWIsometricCamera::FrameArena(int32 GridWidth, int32 GridHeight, float Cel
     PP.bOverride_BloomIntensity = true;
     PP.BloomIntensity = 0.12f;
     ArenaCapture->PostProcessBlendWeight = 1.f;
+    Camera->SetProjectionMode(bPerspectiveView ? ECameraProjectionMode::Perspective : ECameraProjectionMode::Orthographic);
+    Camera->SetFieldOfView(PerspectiveFOV);
+    Camera->SetAspectRatio(1.f);
+    ArenaCapture->ProjectionType = bPerspectiveView ? ECameraProjectionMode::Perspective : ECameraProjectionMode::Orthographic;
+    ArenaCapture->FOVAngle = PerspectiveFOV;
     Camera->SetOrthoWidth(FramingWidth);
     ArenaCapture->OrthoWidth = FramingWidth;
-    SetActorLocation(Center + FVector(0.f, 0.f, ArenaSpan * 0.5f));
-    SetActorRotation(FRotator(-90.f, 0.f, 0.f));
+    SetActorLocation(Location);
+    SetActorRotation(Rotation);
     EnsureRenderTarget();
 }
 
