@@ -129,6 +129,7 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
     for (TActorIterator<AAWIsometricCamera> It(GetWorld()); It; ++It)
     {
         It->FrameArena(Config.gridWidth, Config.gridHeight, AWVisualConfig::CellSize);
+        It->ConfigureArenaFilter(Theme);
         break;
     }
     ResolveActionPointItemSpawner();

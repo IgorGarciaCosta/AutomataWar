@@ -136,8 +136,13 @@ bool UAWArenaSceneryComponent::SampleTriangleHeight(const FVector& A, const FVec
     const FVector2D AP(P.X - A.X, P.Y - A.Y);
     const double Denominator = AB.X * AC.Y - AB.Y * AC.X;
     if (FMath::IsNearlyZero(Denominator)) return false;
-    const double U = (AP.X * AC.Y - AP.Y * AC.X) / Denominator;
-    const double V = (AB.X * AP.Y - AB.Y * AP.X) / Denominator;
+    // Keep the divisor non-zero even when an optimized unity build folds
+    // a constant degenerate-triangle test into the caller.
+    const double SafeDenominator = Denominator < 0.0 ?
+        FMath::Min(Denominator, -UE_DOUBLE_SMALL_NUMBER) :
+        FMath::Max(Denominator, UE_DOUBLE_SMALL_NUMBER);
+    const double U = (AP.X * AC.Y - AP.Y * AC.X) / SafeDenominator;
+    const double V = (AB.X * AP.Y - AB.Y * AP.X) / SafeDenominator;
     if (U < -1.e-6 || V < -1.e-6 || U + V > 1.0 + 1.e-6) return false;
     OutHeight = A.Z + U * (B.Z - A.Z) + V * (C.Z - A.Z);
     return true;

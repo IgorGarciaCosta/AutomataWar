@@ -13,6 +13,9 @@
 #include "AWIsometricCamera.generated.h"
 
 class UCameraComponent;
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
+enum class EAWArenaTheme : uint8;
 class USceneCaptureComponent2D;
 class UTextureRenderTarget2D;
 
@@ -45,6 +48,9 @@ public:
     /** Reposition to frame a grid of given dimensions. */
     void FrameArena(int32 GridWidth, int32 GridHeight, float CellSize);
 
+    /** Apply the local CRT presentation for the selected visual theme. */
+    void ConfigureArenaFilter(EAWArenaTheme Theme);
+
 protected:
     /** Enable perspective for this level camera; disable for tactical orthographic framing. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
@@ -62,4 +68,11 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UTextureRenderTarget2D> ArenaRenderTarget;
+
+    /** Shared post-process material; never attached to the player camera or HUD. */
+    UPROPERTY(EditDefaultsOnly, Category = "Arena Filter")
+    TObjectPtr<UMaterialInterface> ArenaFilterMaterial;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> ArenaFilterInstance;
 };
