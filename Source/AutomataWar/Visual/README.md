@@ -11,7 +11,7 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - `AWPlanVisualizationSubsystem.h/cpp` — Deterministic plan re-simulation and retained projection state
 - `AWTankActor.h/cpp` — Level-authored tank mesh, snapshot interpolation, and active-turn ring
 - `AWItem.h/cpp` — Shared pickup presentation used by four data-only Blueprint identities
-- `AWIsometricCamera.h/cpp` — Fixed oblique scene capture (-60 degree pitch, 0 degree yaw); perspective (45 degree FOV) or orthographic, adapted to the complete arena bounds
+- `AWIsometricCamera.h/cpp` — Fixed oblique scene capture (-60 degree pitch, 0 degree yaw); perspective (45 degree FOV) or orthographic, adaptive board framing with a dedicated render target and theme-specific CRT post-process
 - `AWSpectatorPawn.h/cpp` — Minimal pawn (no movement, no collision)
 
 ## Design
@@ -19,7 +19,7 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - All collision disabled; no physics involved in gameplay
 - Two `BP_TankActor` instances, derived from `AAWTankActor`, are placed in `L_AutomataArena` and referenced by the renderer
 - Four data-only pickup Blueprints own color, effect, sound pitch, and inherited mesh defaults while native `AAWItem` retains shared behavior
-- Three exterior scenery collections are authored in L_AutomataArena under Arena Environments. AWThemeScene and AWScene_Industrial/Holographic/Arcade tags select the active set; AWAnchorX/Y store each group anchor in authored board-local units. Exterior distances and prop dimensions stay fixed when the board resizes. Theme Surround color controls the external ground; scene geometry is collision-free and not serialized into game state.
+- Three exterior scenery collections are authored in L_AutomataArena under Arena Environments. AWThemeScene and AWScene_Industrial/Holographic/Arcade tags select the active set; AWAnchorX/Y store each group anchor in authored board-local units. Exterior distances and prop dimensions stay fixed when the board resizes. Scene geometry is collision-free and not serialized into game state; the active low-poly terrain and seeded scenery provide the exterior.
 - Arena boundary walls are map-authored; the renderer does not generate `CellType::Wall` cubes
 - Player-color: cyan (P1) vs coral (P2) with emissive differentiation
 - Cover variants chosen deterministically from cell index (3 visual styles)

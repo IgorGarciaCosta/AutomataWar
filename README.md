@@ -1,6 +1,14 @@
 # Automata War
 
-Automata War is a small 1v1 tank game made in C++ with Unreal Engine 5.5. Instead of controlling a tank in real time, each player queues up a few commands, submits them, and watches the turn play out.
+Automata War is a turn-based 1v1 tank tactics game built in C++ with Unreal Engine 5.9. Instead of controlling a tank in real time, players queue commands, submit their plans, and watch the round resolve.
+
+Play against a deterministic AI opponent, locally against another player, or use the experimental LAN mode. The same simulation drives validation, AI planning and replay.
+
+![Industrial Hangar gameplay](Docs/Screenshots/Industrial.jpg)
+
+| Holographic Terminal | Arcade Arena |
+| --- | --- |
+| ![Holographic Terminal gameplay](Docs/Screenshots/Holographic.jpg) | ![Arcade Arena gameplay](Docs/Screenshots/Arcade.jpg) |
 
 ## Commands
 
@@ -32,15 +40,21 @@ Commands run once, in order, with exactly one tank acting per replay step. The r
 
 Both players use the same `WBP_AWProgrammingPanel` layout. It has:
 
-- A scrollable action queue on the left.
-- A scrollable **Available Commands** rail on the right.
+- A scrollable action queue at the top of each player panel.
+- A scrollable **Available Commands** list below the queue.
 - A red **Remove Action** button above the queue when at least one action exists.
 - A **Submit** button that collapses the panel like a CRT powering off.
 - A **Return to Planning** button that cancels a submission without clearing the queue.
 
 Commands are selected with buttons rather than typed as free-form text.
 
-Single player and Local Versus both select Easy, Normal, or Hard difficulty, then an 8×8, 16×16, or 32×32 procedural arena. Difficulty gives both combatants 750, 500, or 375 starting AP respectively; in single player it also selects the AI planning depth. The stateless `AutomataAI` planner generates slot 1's queue, and the server submits it through the same validation path as human players.
+Single Player and Local Versus start with Easy, Normal or Hard difficulty, followed by board size (8x8, 16x16 or 32x32) and visual theme. Difficulty gives both combatants 750, 500 or 375 starting AP respectively. In single player it also sets the budget and depth of the bounded beam-search planner, which evaluates candidate command queues using the actual deterministic simulation. The server submits the opponent's chosen queue through the same validation path as human players.
+
+## Arena presentation
+
+Choose from Industrial Hangar, Holographic Terminal and Arcade Arena. Each has its own floor, cover meshes, low-poly terrain, scenery and color palette. The board and its decorative perimeter fit the selected dimensions; the exterior scenery is seeded and distributed outside the playable area without collision.
+
+A fixed perspective camera frames the board at a -60-degree pitch and renders to a 1024x1024 texture. A CRT post-process adds scanlines, a little analog noise and theme-specific color tint to this feed only; the surrounding HUD stays sharp. All art is presentation-only and has no effect on the rules.
 
 ## Pickups
 
@@ -51,15 +65,15 @@ Single player and Local Versus both select Easy, Normal, or Hard difficulty, the
 
 Pickup state is canonical and included in replay inputs. Timed effects count the collection round as their first active round.
 
-The UI uses a shared AW-80 retro-futurist midnight-violet and cyan terminal style, with amber/magenta accents, Oxanium headings and Share Tech Mono telemetry: restrained scanlines, an analogue boot status, radar-like arena grid and segmented unit indicators, industrial cover panels, matte armour with coloured sensor strips, pixel-shaped combat bursts, and replay timecode with grid coordinates. The cyan/amber/magenta accents are decorative; player identification and the tactical simulation are unchanged. The original terminal hum and button effects are mixed under the contextual soundtrack. A contextual retro synthwave score from Newc42 (CC0) carries the setup flow, planning, replay analysis, and combat while preserving headroom for effects. Tank movement is intentionally silent.
+The AW-80 terminal UI uses Oxanium for headings and Share Tech Mono for telemetry. The contextual synthwave soundtrack by Newc42 (CC0) crossfades between menus, planning, combat and replay. Terminal ambience and UI sound effects remain independent of the music.
 
 Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchResultMessage`. Local multiplayer displays one result popup for each player's viewpoint.
 
 ## Replays
 
-A replay stores the two command arrays, round starter, canonical starting effects, a 64-bit seed, format version, ruleset hash, and CRC-32. It does not store snapshots, transforms, animation, or video. Playback simply simulates the command queues again.
+A replay stores the two command arrays, round starter, initial round state and effects, a 64-bit seed, arena theme, format version, ruleset hash and CRC-32. It does not store playback snapshots, transforms, animation, or video; playback re-simulates the commands from the recorded initial state.
 
-With the current limit of 256 commands per player, a replay is under 1 KiB. Replay format version 9 and its ruleset hash reject files whose turn, command, terminal-outcome, or persistent-effect rules are incompatible.
+Each player's queue is limited to 256 commands. Replay format v10 preserves the visual theme; v9 files default to Industrial. The ruleset hash and checksum detect incompatible or corrupted data.
 
 ## Architecture
 
@@ -87,31 +101,33 @@ Local and network play both go through `AAWGameMode::HandleSubmission()`. The se
 ## Determinism
 
 - Canonical positions, directions, HP, cover health, and command indices are integers.
-- Arena randomness uses one explicitly seeded xorshift generator.
+- Gameplay arena generation uses an explicitly seeded xorshift generator. Exterior decoration uses its own seeded stream and cannot affect simulation.
 - Exactly one tank acts per step; the starter's full queue runs before the opponent's full queue.
 - Rendering interpolation never writes back to simulation state.
 - A canonical hash includes grid, cover, tanks, and command positions.
 
 ## Build
 
-The project is currently set up for Unreal Engine 5.5.4, changelist 40574608.
+The project targets Unreal Engine 5.9 (validated on 5.9.0, CL 61469031). On Windows, install Visual Studio with C++ game development support, MSVC and the Windows SDK. Git LFS is required for Unreal assets.
+
+After cloning, run `git lfs pull`. Open `AutomataWar.uproject` in Unreal Editor, or build from PowerShell:
 
 ```powershell
-$UE55 = "C:\Program Files\Epic Games\UE_5.5"
+$UE59 = "C:\Program Files\Epic Games\UE_5.9"
 $Project = "$PWD\AutomataWar.uproject"
-& "$UE55\Engine\Build\BatchFiles\Build.bat" AutomataWarEditor Win64 DebugGame $Project -WaitMutex
+& "$UE59\Engine\Build\BatchFiles\Build.bat" AutomataWarEditor Win64 Development "-Project=$Project" -WaitMutex
 ```
 
 ## Tests
 
 ```powershell
-& "$UE55\Engine\Binaries\Win64\UnrealEditor-Win64-DebugGame-Cmd.exe" $Project `
+& "$UE59\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $Project `
   -ExecCmds="Automation RunTests AutomataWar" `
   -TestExit="Automation Test Queue Empty" -unattended -nop4 -nosplash -nullrhi
 ```
 
-The test suite covers command execution, submission replacement and timeout behavior, tank-relative turns, deterministic hashes, resolved-round conversion, replay round trips, invalid replay commands, desync rejection, payload limits, labels, and replay navigation.
+The latest local run passed 39 Unreal Automation tests, covering the simulation, AI planner, submission state, replay codec, desync verification, UI and plan projection, camera framing, arena themes and seeded scenery placement.
 
 ## Credits
 
-Third-party assets and their licenses are listed in `Docs/CREDITS.md`.
+Third-party assets and their licenses are listed in [Docs/CREDITS.md](Docs/CREDITS.md).

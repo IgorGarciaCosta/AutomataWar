@@ -61,7 +61,7 @@ The pickup sparkle uses `PNG (Transparent)/star_01.png` from Kenney's [Particle 
 
 ## Unreal Engine Content
 
-The following assets are Epic-provided Unreal Engine 5.5 Licensed Technology used under the [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal).
+The following assets are Epic-provided Unreal Engine Licensed Technology used under the [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal).
 
 | Project use                                                 | Epic source                                                                              | Derived project assets                                                      |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -138,3 +138,9 @@ The imported tanks and all level dressing are presentation-only. Their transform
 ## Arena theme art
 The active arena themes use freely licensed CC0 floor textures and decorative props from Poly Haven, Syntaxes of Play, 3dmodelscc0 and Polyy.AI. See Docs/ArenaArt/Approved/README.md for author names, original source URLs, licenses and transformations. Original internal prototype material parents remain project-authored.
 - **Orbital Utility** cargo crate and safety barricade by Polyhangar, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): https://polyhangar.itch.io/orbital-utility-low-poly-sci-fi-props-cc0. Recolored per theme; see Docs/ArenaArt/Orbital.
+
+- **Exterior scenery:** 23 CC0 meshes from Kenney and Quaternius. See [scenery provenance and original licenses](ArenaArt/Scene/Props/README.md).
+
+## CRT post-process
+
+`PP_Old_TV` and `PPI_Old_TV` from [ProceduralDrawingMaterialSamples](https://github.com/EmbarrassingMoment/ProceduralDrawingMaterialSamples) by EmbarrassingMoment, under the [MIT license](ArenaArt/CRT/LICENSE.txt). Details and source revision: [CRT asset notes](ArenaArt/CRT/README.md).
