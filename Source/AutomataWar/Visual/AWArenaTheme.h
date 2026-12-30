@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Engine/DeveloperSettings.h"
 #include "AutomataWar/Game/AWMatchTypes.h"
 #include "AWArenaTheme.generated.h"
 
@@ -27,6 +28,28 @@ struct FAWArenaThemeStyle
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float GridHalfWidth = 0.7f;
 };
 
+/** Tuning for the board-only CRT material; independent of simulation. */
+USTRUCT(BlueprintType)
+struct FAWArenaCRTSettings
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    TObjectPtr<UMaterialInterface> Material;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.0"))
+    float ChromaticAberrationOffset = 0.0015f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.0", ClampMax="1.0"))
+    float Curvature = 0.08f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.0"))
+    float NoiseAmount = 0.008f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="1.0"))
+    float Scanlines = 480.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    float ScanlineSpeed = 2.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly)
+    FLinearColor Tint = FLinearColor::White;
+};
+
 /** An editor-selected low-poly mesh with a normalized footprint and height cap. */
 USTRUCT(BlueprintType)
 struct FAWArenaSceneryEntry
@@ -43,6 +66,7 @@ class AUTOMATAWAR_API UAWArenaThemeAsset : public UDataAsset
     GENERATED_BODY()
 public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FAWArenaThemeStyle Style;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="CRT") FAWArenaCRTSettings CRT;
     // Authored resources: continuous surface and non-interactive perimeter art.
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> FloorMaterialA;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UMaterialInterface> FloorMaterialB;
@@ -78,4 +102,18 @@ public:
     static constexpr float SceneMarginCells = 5.65f;
     /** Rectangles in cell units, deliberately outside the arena. */
     static TArray<FBox2D> DressingBounds(int32 Width, int32 Height);
+};
+
+/** Project-wide references to selected arena Data Assets. */
+UCLASS(Config=Game, DefaultConfig, meta=(DisplayName="Arena Themes"))
+class AUTOMATAWAR_API UAWArenaThemeSettings : public UDeveloperSettings
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(Config, EditAnywhere, Category="Themes")
+    TSoftObjectPtr<UAWArenaThemeAsset> Industrial;
+    UPROPERTY(Config, EditAnywhere, Category="Themes")
+    TSoftObjectPtr<UAWArenaThemeAsset> Holographic;
+    UPROPERTY(Config, EditAnywhere, Category="Themes")
+    TSoftObjectPtr<UAWArenaThemeAsset> Arcade;
 };

@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "AutomataWar/Game/AWMatchTypes.h"
-#include "TableObstable.generated.h"
+#include "TableObstacle.generated.h"
 
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -12,17 +12,17 @@ class UNiagaraSystem;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
-class UTableObstableHealthWidget;
+class UTableObstacleHealthWidget;
 class UWidgetComponent;
 
 /** Runtime presentation actor for one destructible cover cell. */
 UCLASS(Blueprintable)
-class AUTOMATAWAR_API ATableObstable : public AActor
+class AUTOMATAWAR_API ATableObstacle : public AActor
 {
     GENERATED_BODY()
 
 public:
-    ATableObstable();
+    ATableObstacle();
 
     virtual void OnConstruction(const FTransform &Transform) override;
 
@@ -56,7 +56,7 @@ protected:
 
     /** Widget Blueprint rendered by HealthWidget. */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Obstacle|UI")
-    TSubclassOf<UTableObstableHealthWidget> HealthWidgetClass;
+    TSubclassOf<UTableObstacleHealthWidget> HealthWidgetClass;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Obstacle|Visual")
     TObjectPtr<UMaterialInterface> ObstacleMaterial;

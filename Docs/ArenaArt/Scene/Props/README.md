@@ -5,3 +5,5 @@
 `PrepareDressMeshes.py` in Blender converts those original meshes to FBX, merges submeshes, applies transforms, recenters the pivot on the base, scales each model to 1 meter in its widest dimension, and bakes original texture/material colors into themed vertex colors with muted saturation and simple surface shading. `ImportDressMeshes.py` creates only the static meshes and a shared material in `/Game/Art/ArenaThemes/Scene/Props` for use as decoration. No collision generation, level edits, or theme data asset edits are performed by this importer. `VerifiedImportManifest.json` is generated after the Unreal importer validates and saves each asset.
 
 Industrial: Factory, Tank, Container, Crate, Barrel, Tree, Rock, House. Holographic: Station (geodesic dome), Pod (space habitat), Module (sci-fi pod), Crate, AlienTree (spiral alien tree), AlienPlant (blob alien tree), Rock, Container. Arcade: Cabinet, House, Tree, Rock, Crate, Barrel, Planter.
+
+The preparation script first uses committed Sources. When staging external originals, set AW_DRESS_SOURCE to the extracted source folder; otherwise it uses AW_DressSource inside the operating system temporary directory.

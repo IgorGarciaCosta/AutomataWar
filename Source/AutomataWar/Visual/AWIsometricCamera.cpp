@@ -10,7 +10,6 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "UObject/ConstructorHelpers.h"
 
 AAWIsometricCamera::AAWIsometricCamera()
 {
@@ -29,11 +28,6 @@ AAWIsometricCamera::AAWIsometricCamera()
     ArenaCapture->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
     ArenaCapture->bCaptureEveryFrame = true;
     ArenaCapture->bCaptureOnMovement = true;
-
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> CRTMaterial(
-        TEXT("/Game/Materials/PostProcess/PPI_Old_TV.PPI_Old_TV"));
-    if (CRTMaterial.Succeeded())
-        ArenaFilterMaterial = CRTMaterial.Object;
 
     // Restrained analogue glow: retain a sharp arena image and readable pieces.
     FPostProcessSettings &PP = ArenaCapture->PostProcessSettings;
@@ -136,37 +130,38 @@ void AAWIsometricCamera::FrameArena(int32 GridWidth, int32 GridHeight, float Cel
     EnsureRenderTarget();
 }
 
-void AAWIsometricCamera::ConfigureArenaFilter(EAWArenaTheme Theme)
+void AAWIsometricCamera::ConfigureArenaFilter(const FAWArenaCRTSettings& Settings)
 {
-    if (!ArenaFilterMaterial || !ArenaCapture)
+    if (!ArenaCapture)
         return;
 
-    // Reuse exactly one blendable when changing themes, instead of stacking filters.
+    // Reuse the instance for a shared material, replacing only this blendable
+    // when switching to a different material or a theme with no filter.
+    auto& Blendables = ArenaCapture->PostProcessSettings.WeightedBlendables.Array;
+    if (ActiveArenaFilterMaterial != Settings.Material || !ArenaFilterInstance)
+    {
+        Blendables.RemoveAll([this](const FWeightedBlendable& Entry)
+        {
+            return ArenaFilterInstance && Entry.Object == ArenaFilterInstance.Get();
+        });
+        ArenaFilterInstance = nullptr;
+        ActiveArenaFilterMaterial = Settings.Material;
+        if (ActiveArenaFilterMaterial)
+        {
+            ArenaFilterInstance = UMaterialInstanceDynamic::Create(ActiveArenaFilterMaterial, this);
+            if (ArenaFilterInstance)
+                Blendables.Emplace(1.f, ArenaFilterInstance.Get());
+        }
+    }
     if (!ArenaFilterInstance)
-    {
-        ArenaFilterInstance = UMaterialInstanceDynamic::Create(ArenaFilterMaterial, this);
-        if (!ArenaFilterInstance)
-            return;
-        ArenaCapture->PostProcessSettings.WeightedBlendables.Array.Emplace(1.f, ArenaFilterInstance.Get());
+        return;
 
-        // Keep the classic phosphor stripes and a little analog noise, but avoid
-        // the original demo's strong lens warping and color separation.
-        ArenaFilterInstance->SetScalarParameterValue(TEXT("ChromaticAberrationOffset"), 0.0015f);
-        ArenaFilterInstance->SetScalarParameterValue(TEXT("UVCurveIntensity"), 0.08f);
-        ArenaFilterInstance->SetScalarParameterValue(TEXT("HumNoiseAmount"), 0.008f);
-        ArenaFilterInstance->SetScalarParameterValue(TEXT("Stripes"), 480.f);
-        ArenaFilterInstance->SetScalarParameterValue(TEXT("StripeSpeed"), 2.f);
-    }
-
-    // Subtle channel gains preserve team colors and the authored arena palette.
-    FLinearColor Tint(1.06f, 1.01f, 0.93f, 0.f);
-    switch (Theme)
-    {
-    case EAWArenaTheme::Holographic: Tint = FLinearColor(0.93f, 1.035f, 1.07f, 0.f); break;
-    case EAWArenaTheme::Arcade: Tint = FLinearColor(1.045f, 0.94f, 1.06f, 0.f); break;
-    default: break;
-    }
-    ArenaFilterInstance->SetVectorParameterValue(TEXT("ColorOffset"), Tint);
+    ArenaFilterInstance->SetScalarParameterValue(TEXT("ChromaticAberrationOffset"), Settings.ChromaticAberrationOffset);
+    ArenaFilterInstance->SetScalarParameterValue(TEXT("UVCurveIntensity"), Settings.Curvature);
+    ArenaFilterInstance->SetScalarParameterValue(TEXT("HumNoiseAmount"), Settings.NoiseAmount);
+    ArenaFilterInstance->SetScalarParameterValue(TEXT("Stripes"), Settings.Scanlines);
+    ArenaFilterInstance->SetScalarParameterValue(TEXT("StripeSpeed"), Settings.ScanlineSpeed);
+    ArenaFilterInstance->SetVectorParameterValue(TEXT("ColorOffset"), Settings.Tint);
 }
 
 void AAWIsometricCamera::EnsureRenderTarget()
@@ -181,4 +176,3 @@ void AAWIsometricCamera::EnsureRenderTarget()
     ArenaRenderTarget->UpdateResourceImmediate(true);
     ArenaCapture->TextureTarget = ArenaRenderTarget;
 }
-

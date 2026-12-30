@@ -45,12 +45,13 @@ FAWArenaThemeStyle UAWArenaThemeAsset::DefaultStyle(EAWArenaTheme Theme)
 
 UAWArenaThemeAsset* UAWArenaThemeAsset::LoadTheme(EAWArenaTheme Theme)
 {
-    const TCHAR* Path = TEXT("/Game/Art/ArenaThemes/DA_Industrial.DA_Industrial");
-    if (Theme == EAWArenaTheme::Holographic)
-        Path = TEXT("/Game/Art/ArenaThemes/DA_Holographic.DA_Holographic");
-    else if (Theme == EAWArenaTheme::Arcade)
-        Path = TEXT("/Game/Art/ArenaThemes/DA_Arcade.DA_Arcade");
-    return LoadObject<UAWArenaThemeAsset>(nullptr, Path);
+    const UAWArenaThemeSettings* Settings = GetDefault<UAWArenaThemeSettings>();
+    switch (Theme)
+    {
+    case EAWArenaTheme::Holographic: return Settings->Holographic.LoadSynchronous();
+    case EAWArenaTheme::Arcade: return Settings->Arcade.LoadSynchronous();
+    default: return Settings->Industrial.LoadSynchronous();
+    }
 }
 
 int32 UAWArenaThemeAsset::FloorVariant(int32 X, int32 Y)

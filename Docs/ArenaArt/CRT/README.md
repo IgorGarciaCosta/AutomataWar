@@ -10,3 +10,5 @@ Imported at their original package paths to retain the parent reference.
 AWIsometricCamera configures a single dynamic instance on the arena scene
 capture after tonemapping, with restrained curvature, chromatic aberration,
 noise and per-theme channel gains. The HUD and simulation remain unaffected.
+
+CRT settings (material, curvature, noise, scanlines and tint) are editable on each DA_Industrial, DA_Holographic and DA_Arcade Data Asset. Project Settings > Arena Themes selects the Data Assets. ConfigureCRT.py applies the default presets from the editor.

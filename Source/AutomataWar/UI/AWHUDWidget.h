@@ -65,11 +65,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|UI")
     void ShowScreen(EAWScreen Screen);
 
-    /** @return The screen currently selected by the HUD. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|UI")
     EAWScreen GetCurrentScreen() const { return CurrentScreen; }
 
-    /** @return Number of UMG screens registered with the switcher. */
     int32 GetScreenCount() const;
     /** @return Active UMG switcher index, or -1 before construction. */
     int32 GetActiveScreenIndex() const;
@@ -113,7 +111,6 @@ private:
     /** Start local-versus directly for completed setup and capture tooling. */
     void StartLocalMatch(EAWDifficulty Difficulty = EAWDifficulty::Normal,
                          EAWArenaSize ArenaSize = EAWArenaSize::Standard);
-    /** Open local-versus difficulty selection without changing match state. */
     UFUNCTION()
     void OnLocalMatch();
     UFUNCTION()

@@ -8,7 +8,7 @@
 #include "AWTankActor.h"
 #include "AWVisualTypes.h"
 #include "AWRetroStyle.h"
-#include "TableObstable.h"
+#include "TableObstacle.h"
 #include "AutomataWar/Core/AutomataRules.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -323,7 +323,7 @@ bool UAWCombatEffectsComponent::ApplyProjectileDamage(const FProjectileVisual &P
     }
 
     AAWArenaRenderer *Renderer = GetRenderer();
-    ATableObstable *Obstacle = Renderer
+    ATableObstacle *Obstacle = Renderer
                                    ? Renderer->Obstacles.FindRef(Projectile.TargetObstacleCell)
                                    : nullptr;
     if (Obstacle)

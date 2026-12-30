@@ -80,6 +80,7 @@ public:
 
 protected:
     void BroadcastAction(EAWUIAction Action) { OnAction.Broadcast(Action); }
+    virtual bool UsesAuthoredStyle() const { return false; }
 };
 
 /** Main menu controls and LAN connection inputs. */
@@ -142,13 +143,10 @@ public:
     virtual void NativeConstruct() override;
 
 private:
-    /** Start a single-player match with the shortest AI plan. */
     UFUNCTION()
     void OnEasy();
-    /** Start a single-player match with the balanced AI plan. */
     UFUNCTION()
     void OnNormal();
-    /** Start a single-player match with the full tactical AI plan. */
     UFUNCTION()
     void OnHard();
     /** Return to the main menu without starting a match. */
@@ -170,7 +168,7 @@ public:
     void SelectSize(EAWArenaSize Size);
 
 private:
-    void BuildSelector();
+    bool UsesAuthoredStyle() const override { return true; }
     void UpdateSelection();
     UFUNCTION()
     void OnIndustrial();
@@ -190,13 +188,10 @@ private:
     EAWArenaTheme SelectedTheme = EAWArenaTheme::Industrial;
     bool bSelectorBuilt = false;
 
-    /** Select the half-dimension compact arena. */
     UFUNCTION()
     void OnCompact();
-    /** Select the default arena dimensions. */
     UFUNCTION()
     void OnStandard();
-    /** Select the double-dimension expanded arena. */
     UFUNCTION()
     void OnExpanded();
     /** Return to difficulty selection without starting a match. */

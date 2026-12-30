@@ -1,9 +1,9 @@
-#include "TableObstable.h"
+#include "TableObstacle.h"
 
 #include "AWVisualTypes.h"
 #include "AWRetroStyle.h"
 #include "AutomataWar/Core/AutomataRules.h"
-#include "AutomataWar/UI/TableObstableHealthWidget.h"
+#include "AutomataWar/UI/TableObstacleHealthWidget.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
@@ -13,7 +13,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 
-ATableObstable::ATableObstable()
+ATableObstacle::ATableObstacle()
 {
     PrimaryActorTick.bCanEverTick = false;
     MaxHealth = Automata::ObstacleMaxHealth;
@@ -45,20 +45,20 @@ ATableObstable::ATableObstable()
     ExplosionEffect = LoadObject<UNiagaraSystem>(nullptr, AWVisualAssets::NS_Destruction);
 }
 
-void ATableObstable::OnConstruction(const FTransform &Transform)
+void ATableObstacle::OnConstruction(const FTransform &Transform)
 {
     Super::OnConstruction(Transform);
     HealthWidget->SetWidgetClass(HealthWidgetClass);
 }
 
-void ATableObstable::BeginPlay()
+void ATableObstacle::BeginPlay()
 {
     Super::BeginPlay();
     HealthWidget->SetWidgetClass(HealthWidgetClass);
     RefreshHealthWidget();
 }
 
-void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme, FLinearColor BorderColor, FLinearColor AccentColor, UStaticMesh* AuthoredMesh, UMaterialInterface* AuthoredMaterial)
+void ATableObstacle::InitializeObstacle(int32 InCellIndex, const FLinearColor &InColor, int32 InVisualVariant, EAWArenaTheme Theme, FLinearColor BorderColor, FLinearColor AccentColor, UStaticMesh* AuthoredMesh, UMaterialInterface* AuthoredMaterial)
 {
     CellIndex = InCellIndex;
 
@@ -151,7 +151,7 @@ void ATableObstable::InitializeObstacle(int32 InCellIndex, const FLinearColor &I
     ResetHealth();
 }
 
-void ATableObstable::SetHealth(int32 NewHealth)
+void ATableObstacle::SetHealth(int32 NewHealth)
 {
     const int32 ClampedHealth = FMath::Clamp(NewHealth, 0, MaxHealth);
     const bool bWasAlive = CurrentHealth > 0;
@@ -170,7 +170,7 @@ void ATableObstable::SetHealth(int32 NewHealth)
         Explode();
 }
 
-void ATableObstable::ResetHealth()
+void ATableObstacle::ResetHealth()
 {
     bDestroyed = false;
     CurrentHealth = MaxHealth;
@@ -180,14 +180,14 @@ void ATableObstable::ResetHealth()
     RefreshHealthWidget();
 }
 
-void ATableObstable::RefreshHealthWidget()
+void ATableObstacle::RefreshHealthWidget()
 {
     HealthWidget->InitWidget();
-    if (UTableObstableHealthWidget *Widget = Cast<UTableObstableHealthWidget>(HealthWidget->GetUserWidgetObject()))
+    if (UTableObstacleHealthWidget *Widget = Cast<UTableObstacleHealthWidget>(HealthWidget->GetUserWidgetObject()))
         Widget->SetHealthPercent(MaxHealth > 0 ? static_cast<float>(CurrentHealth) / MaxHealth : 0.f);
 }
 
-void ATableObstable::Explode()
+void ATableObstacle::Explode()
 {
     bDestroyed = true;
     if (ExplosionEffect)

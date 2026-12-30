@@ -126,7 +126,7 @@ $Project = "$PWD\AutomataWar.uproject"
   -TestExit="Automation Test Queue Empty" -unattended -nop4 -nosplash -nullrhi
 ```
 
-The latest local run passed 39 Unreal Automation tests, covering the simulation, AI planner, submission state, replay codec, desync verification, UI and plan projection, camera framing, arena themes and seeded scenery placement.
+The latest local run passed 42 Unreal Automation tests, covering the simulation, AI planner, submission state, replay codec, desync verification, UI and plan projection, camera framing, arena themes and seeded scenery placement.
 
 ## Credits
 

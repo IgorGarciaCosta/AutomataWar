@@ -14,7 +14,7 @@
 #include "AWRetroStyle.h"
 #include "Components/MeshComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "TableObstable.h"
+#include "TableObstacle.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/StaticMeshComponent.h"
@@ -83,7 +83,7 @@ AAWArenaRenderer::AAWArenaRenderer()
     PlanProjection = CreateDefaultSubobject<UAWPlanProjectionComponent>(TEXT("PlanProjection"));
     Scenery = CreateDefaultSubobject<UAWArenaSceneryComponent>(TEXT("Scenery"));
 
-    ObstacleClass = ATableObstable::StaticClass();
+    ObstacleClass = ATableObstacle::StaticClass();
 }
 
 void AAWArenaRenderer::BeginPlay()
@@ -129,7 +129,7 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
     for (TActorIterator<AAWIsometricCamera> It(GetWorld()); It; ++It)
     {
         It->FrameArena(Config.gridWidth, Config.gridHeight, AWVisualConfig::CellSize);
-        It->ConfigureArenaFilter(Theme);
+        It->ConfigureArenaFilter(ActiveArt ? ActiveArt->CRT : FAWArenaCRTSettings{});
         break;
     }
     ResolveActionPointItemSpawner();
@@ -313,7 +313,7 @@ void AAWArenaRenderer::SetSnapshot(const Automata::StepSnapshot &Snapshot)
 void AAWArenaRenderer::ResetDamagePresentation()
 {
     CombatEffects->ResetDamagePresentation(InitialRobotHealth);
-    for (const TPair<int32, TObjectPtr<ATableObstable>> &Entry : Obstacles)
+    for (const TPair<int32, TObjectPtr<ATableObstacle>> &Entry : Obstacles)
     {
         if (!Entry.Value)
             continue;
@@ -329,7 +329,7 @@ void AAWArenaRenderer::ResetDamagePresentation(const Automata::StepSnapshot &Sna
 {
     CombatEffects->ResetDamagePresentation(
         {Snapshot.robots[0].hp, Snapshot.robots[1].hp});
-    for (const TPair<int32, TObjectPtr<ATableObstable>> &Entry : Obstacles)
+    for (const TPair<int32, TObjectPtr<ATableObstacle>> &Entry : Obstacles)
         if (Entry.Value && Entry.Key >= 0 &&
             static_cast<size_t>(Entry.Key) < Snapshot.obstacleHealth.size())
             Entry.Value->SetHealth(Snapshot.obstacleHealth[static_cast<size_t>(Entry.Key)]);
@@ -475,7 +475,7 @@ void AAWArenaRenderer::BuildRetroGrid(int32 Width, int32 Height)
 
 void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray<Automata::CellType> &Grid)
 {
-    for (const TPair<int32, TObjectPtr<ATableObstable>> &Entry : Obstacles)
+    for (const TPair<int32, TObjectPtr<ATableObstacle>> &Entry : Obstacles)
         if (Entry.Value)
             Entry.Value->Destroy();
     Obstacles.Reset();
@@ -504,7 +504,7 @@ void AAWArenaRenderer::SpawnCoverVisuals(int32 Width, int32 Height, const TArray
                 FActorSpawnParameters SpawnParameters;
                 SpawnParameters.Owner = this;
                 SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-                if (ATableObstable *Obstacle = GetWorld()->SpawnActor<ATableObstable>(ObstacleClass, Pos, FRotator::ZeroRotator, SpawnParameters))
+                if (ATableObstacle *Obstacle = GetWorld()->SpawnActor<ATableObstacle>(ObstacleClass, Pos, FRotator::ZeroRotator, SpawnParameters))
                 {
                     Obstacle->InitializeObstacle(CellIdx, CoverColor, CoverIdx, ActiveTheme, ActiveStyle.Border, ActiveStyle.Accent, ActiveArt ? ActiveArt->CoverMeshForVariant(CoverIdx) : nullptr, ActiveArt ? ActiveArt->CoverMaterial.Get() : nullptr);
                     Obstacles.Add(CellIdx, Obstacle);

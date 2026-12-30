@@ -48,12 +48,20 @@ void UAWHUDWidget::RunCaptureMode()
         OnDifficultySelected(EAWDifficulty::Normal);
         if (ArenaSelectionScreenWidget)
         {
-            ArenaSelectionScreenWidget->SelectSize(CaptureMode.Contains(TEXT("Compact")) ? EAWArenaSize::Compact : CaptureMode.Contains(TEXT("Expanded")) ? EAWArenaSize::Expanded : EAWArenaSize::Standard);
-            const EAWArenaTheme Theme = CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic :
-                CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade : EAWArenaTheme::Industrial;
-            ArenaSelectionScreenWidget->SelectTheme(Theme);
+            const TCHAR* SizeButton = CaptureMode.Contains(TEXT("Compact")) ? TEXT("ArenaCompactButton") :
+                CaptureMode.Contains(TEXT("Expanded")) ? TEXT("ArenaExpandedButton") : TEXT("ArenaStandardButton");
+            const TCHAR* ThemeButton = CaptureMode.Contains(TEXT("Holographic")) ? TEXT("ArenaHolographicButton") :
+                CaptureMode.Contains(TEXT("Arcade")) ? TEXT("ArenaArcadeButton") : TEXT("ArenaIndustrialButton");
+            const auto ClickSelector = [this](const TCHAR* Name)
+            {
+                UButton* Button = Cast<UButton>(ArenaSelectionScreenWidget->GetWidgetFromName(Name));
+                if (ensure(Button))
+                    Button->OnClicked.Broadcast();
+            };
+            ClickSelector(SizeButton);
+            ClickSelector(ThemeButton);
             if (!CaptureMode.Contains(TEXT("Selection")))
-                OnScreenAction(EAWUIAction::ArenaStart);
+                ClickSelector(TEXT("ArenaStartButton"));
         }
     }
     else if (CaptureMode.Equals(TEXT("Difficulty"), ESearchCase::IgnoreCase))

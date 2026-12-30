@@ -14,6 +14,8 @@ public class AutomataWarEditor : ModuleRules
             "UnrealEd",
             "UMG",
             "UMGEditor",
+            "Slate",
+            "SlateCore",
             "Niagara",
             "AutomataWar"
         });

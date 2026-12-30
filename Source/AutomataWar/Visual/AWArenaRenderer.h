@@ -19,7 +19,7 @@ class UProceduralMeshComponent;
 class UExponentialHeightFogComponent;
 class AAWAPItemSpawner;
 class AAWTankActor;
-class ATableObstable;
+class ATableObstacle;
 class UAWCombatEffectsComponent;
 class UAWPlanProjectionComponent;
 class UAWArenaSceneryComponent;
@@ -145,13 +145,13 @@ protected:
 
     /** Blueprint class used for runtime obstacle actors. */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Arena|Actors")
-    TSubclassOf<ATableObstable> ObstacleClass;
+    TSubclassOf<ATableObstacle> ObstacleClass;
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Arena|Actors")
     TObjectPtr<AAWAPItemSpawner> ActionPointItemSpawner;
 
     UPROPERTY(Transient)
-    TMap<int32, TObjectPtr<ATableObstable>> Obstacles;
+    TMap<int32, TObjectPtr<ATableObstacle>> Obstacles;
 
     /** Width used to translate shot coordinates into obstacle map indices. */
     int32 ArenaGridWidth = 0;

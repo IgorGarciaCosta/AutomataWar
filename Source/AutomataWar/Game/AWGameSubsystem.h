@@ -31,8 +31,7 @@ public:
     /** Remove online delegates and release subsystem-owned session state. */
     virtual void Deinitialize() override;
 
-    // ─── Local Match ─────────────────────────────────────────────────────────
-
+    // Local Match
     /** Start a local hot-seat match with the selected difficulty and arena. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Local")
     void StartLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
@@ -45,8 +44,7 @@ public:
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Match")
     void NextRound();
 
-    // ─── Networking ──────────────────────────────────────────────────────────
-
+    // Networking
     /** Host a LAN listen-server session. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Network")
     void HostSession(const FString &SessionName);
@@ -81,8 +79,7 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "AutomataWar|Network")
     FOnNetworkError OnNetworkError;
 
-    // ─── Replay ──────────────────────────────────────────────────────────────
-
+    // Replay
     /** List all saved replays. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Replay")
     TArray<FAWReplayInfo> GetReplayList();

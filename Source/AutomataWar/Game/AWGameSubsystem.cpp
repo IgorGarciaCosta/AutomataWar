@@ -60,8 +60,7 @@ void UAWGameSubsystem::NextRound()
     }
 }
 
-// ─── Networking ──────────────────────────────────────────────────────────────
-
+// Networking
 void UAWGameSubsystem::HostSession(const FString &SessionName)
 {
     IOnlineSubsystem *OSS = IOnlineSubsystem::Get();
@@ -264,8 +263,7 @@ void UAWGameSubsystem::CleanupSessionDelegates()
     }
 }
 
-// ─── Replay ──────────────────────────────────────────────────────────────────
-
+// Replay
 TArray<FAWReplayInfo> UAWGameSubsystem::GetReplayList()
 {
     TArray<FAWReplayInfo> Infos;

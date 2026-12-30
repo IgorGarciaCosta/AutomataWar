@@ -1,11 +1,11 @@
 """Prepare curated static scenery from the original CC0 GLBs, baked to subtle theme palettes."""
 from pathlib import Path
-import bpy, json, shutil
+import bpy, json, shutil, os, tempfile
 from mathutils import Vector
 from hashlib import sha256
 
 ROOT=Path(__file__).parent
-STAGE=Path(r'C:\Users\ISILV125\AppData\Local\Temp\AW_DressSource')
+STAGE = Path(os.environ.get('AW_DRESS_SOURCE', str(Path(tempfile.gettempdir()) / 'AW_DressSource')))
 SOURCE=ROOT/'Sources'
 SOURCE.mkdir(exist_ok=True)
 PACKS={

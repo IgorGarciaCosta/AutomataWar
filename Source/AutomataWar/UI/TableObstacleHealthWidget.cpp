@@ -1,9 +1,9 @@
-#include "TableObstableHealthWidget.h"
+#include "TableObstacleHealthWidget.h"
 
 #include "Components/ProgressBar.h"
 #include "AWUITypes.h"
 
-void UTableObstableHealthWidget::SetHealthPercent(float InPercent)
+void UTableObstacleHealthWidget::SetHealthPercent(float InPercent)
 {
     if (HealthBar)
     {

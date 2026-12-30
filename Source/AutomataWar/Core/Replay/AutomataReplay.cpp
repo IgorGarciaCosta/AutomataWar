@@ -100,8 +100,7 @@ namespace Automata
 
     } // anonymous namespace
 
-    // ─── Encode ──────────────────────────────────────────────────────────────────
-
+    // Encode
     std::vector<uint8_t> EncodeReplay(const ReplayData &data)
     {
         std::vector<uint8_t> out;
@@ -147,8 +146,7 @@ namespace Automata
         return out;
     }
 
-    // ─── Decode ──────────────────────────────────────────────────────────────────
-
+    // Decode
     ReplayDecodeResult DecodeReplay(const std::vector<uint8_t> &bytes)
     {
         ReplayDecodeResult result;
@@ -322,8 +320,7 @@ namespace Automata
         return result;
     }
 
-    // ─── Base64 ──────────────────────────────────────────────────────────────────
-
+    // Base64
     std::string ReplayToBase64(const std::vector<uint8_t> &bytes)
     {
         std::string out;

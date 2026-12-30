@@ -27,6 +27,9 @@ public:
     static UWidgetTree *GetWidgetTree(UWidgetBlueprint *Blueprint);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
+    static bool AuthorArenaSelection(UWidgetBlueprint* Blueprint);
+
+    UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
     static UWidget *GetRootWidget(UWidgetTree *WidgetTree);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")

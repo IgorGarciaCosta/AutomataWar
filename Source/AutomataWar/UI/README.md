@@ -5,8 +5,10 @@ Designer-authored UMG presentation for Automata War with native C++ behavior.
 ## Structure
 
 - `AWUITypes.h/cpp` — Log category, color palette, asset soft paths
-- `AWScreenWidget.h/cpp` — Typed screens, command queues, button bindings, and semantic UI events
-- `AWHUDWidget.h/cpp` — Root coordinator for navigation, game state, screen data, and high-level audio context requests
+- `AWScreenWidget.h` - Shared screen contracts and semantic UI events
+- `AWMainMenuScreen.cpp`, `AWArenaSelectionScreen.cpp`, `AWProgrammingWidgets.cpp`, `AWSimulationWidgets.cpp`, `AWReplayBrowserScreen.cpp`, `AWMatchResultPopup.cpp` - Screen-specific implementations
+- `AWHUDWidget.h/cpp` - Root widget lifecycle, rendering and shared services
+- `AWHUDNavigation.cpp`, `AWHUDProgramming.cpp`, `AWHUDReplay.cpp`, `AWHUDReplayBrowser.cpp` - Navigation, match flow, playback and replay storage interactions
 - `Audio/AWAudioSubsystem.h/cpp` — Persistent owner of music assets, components, gain staging, and crossfades
 - `WBP_AWHUD` — Responsive shell, status bar, and six-screen switcher
 - `Content/UI/Screens` — Independently editable screen Widget Blueprints and reusable simulation dock
@@ -21,3 +23,5 @@ Designer-authored UMG presentation for Automata War with native C++ behavior.
 6. **Command Reference** — Describes all nine available commands
 
 Main Menu, setup, Replay Browser, and Language Reference use opaque full-screen backdrops. Replay Autopsy exposes the arena only through its central framed viewport while both planning and playback remain on that screen.
+
+The arena selection layout is stored in WBP_AWArenaSelectionScreen and editable in the UMG designer. Native C++ binds named controls and updates selection state and fonts; the editor-only authoring script is available under Docs/ArenaArt/Scene.

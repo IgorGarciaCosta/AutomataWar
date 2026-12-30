@@ -2,13 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "TableObstableHealthWidget.generated.h"
+#include "TableObstacleHealthWidget.generated.h"
 
 class UProgressBar;
 
 /** Native data bridge for the Blueprint-authored obstacle health widget. */
 UCLASS(Abstract, Blueprintable)
-class AUTOMATAWAR_API UTableObstableHealthWidget : public UUserWidget
+class AUTOMATAWAR_API UTableObstacleHealthWidget : public UUserWidget
 {
     GENERATED_BODY()
 

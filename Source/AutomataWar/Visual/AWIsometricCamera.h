@@ -15,7 +15,7 @@
 class UCameraComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
-enum class EAWArenaTheme : uint8;
+struct FAWArenaCRTSettings;
 class USceneCaptureComponent2D;
 class UTextureRenderTarget2D;
 
@@ -28,10 +28,8 @@ class AUTOMATAWAR_API AAWIsometricCamera : public AActor
     GENERATED_BODY()
 
 public:
-    /** Create the fixed tactical camera component. */
     AAWIsometricCamera();
 
-    /** Get the camera component. */
     UCameraComponent *GetCameraComponent() const { return Camera; }
 
     /** Return the square arena feed consumed by the gameplay HUD. */
@@ -49,7 +47,7 @@ public:
     void FrameArena(int32 GridWidth, int32 GridHeight, float CellSize);
 
     /** Apply the local CRT presentation for the selected visual theme. */
-    void ConfigureArenaFilter(EAWArenaTheme Theme);
+    void ConfigureArenaFilter(const FAWArenaCRTSettings& Settings);
 
 protected:
     /** Enable perspective for this level camera; disable for tactical orthographic framing. */
@@ -69,9 +67,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UTextureRenderTarget2D> ArenaRenderTarget;
 
-    /** Shared post-process material; never attached to the player camera or HUD. */
-    UPROPERTY(EditDefaultsOnly, Category = "Arena Filter")
-    TObjectPtr<UMaterialInterface> ArenaFilterMaterial;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInterface> ActiveArenaFilterMaterial;
 
     UPROPERTY(Transient)
     TObjectPtr<UMaterialInstanceDynamic> ArenaFilterInstance;
