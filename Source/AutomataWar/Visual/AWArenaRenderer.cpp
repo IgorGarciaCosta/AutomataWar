@@ -5,6 +5,7 @@
 
 #include "AWArenaRenderer.h"
 #include "AWArenaSceneryComponent.h"
+#include "AWExtractionPresentationComponent.h"
 #include "AWAPItemSpawner.h"
 #include "AWCombatEffectsComponent.h"
 #include "AWIsometricCamera.h"
@@ -82,6 +83,7 @@ AAWArenaRenderer::AAWArenaRenderer()
     CombatEffects = CreateDefaultSubobject<UAWCombatEffectsComponent>(TEXT("CombatEffects"));
     PlanProjection = CreateDefaultSubobject<UAWPlanProjectionComponent>(TEXT("PlanProjection"));
     Scenery = CreateDefaultSubobject<UAWArenaSceneryComponent>(TEXT("Scenery"));
+    ExtractionPresentation = CreateDefaultSubobject<UAWExtractionPresentationComponent>(TEXT("ExtractionPresentation"));
 
     ObstacleClass = ATableObstacle::StaticClass();
 }
@@ -97,6 +99,7 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
                                        const TArray<Automata::CellType> &Grid,
                                        const TArray<Automata::SimEvent> &Events, EAWArenaTheme Theme)
 {
+    ClearExtraction();
     ActiveTheme = Theme;
     ActiveStyle = UAWArenaThemeAsset::DefaultStyle(Theme);
     ActiveArt = UAWArenaThemeAsset::LoadTheme(Theme);
@@ -126,6 +129,10 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
     BuildRetroGrid(Config.gridWidth, Config.gridHeight);
     SpawnCoverVisuals(Config.gridWidth, Config.gridHeight, Grid);
     ResetDamagePresentation();
+    if (ExtractionPresentation && Config.rules.Type == EAWMatchRuleType::Evacuation &&
+        Config.rules.ExtractionX >= 0 && Config.rules.ExtractionY >= 0)
+        ExtractionPresentation->Configure(GridToWorld(Config.rules.ExtractionX, Config.rules.ExtractionY),
+            ActiveStyle.Accent, FMath::Max(1800.f, FMath::Max(Config.gridWidth, Config.gridHeight) * AWVisualConfig::CellSize * 1.6f));
     for (TActorIterator<AAWIsometricCamera> It(GetWorld()); It; ++It)
     {
         It->FrameArena(Config.gridWidth, Config.gridHeight, AWVisualConfig::CellSize);
@@ -343,6 +350,23 @@ int32 AAWArenaRenderer::GetPresentedRobotHealth(int32 RobotIndex) const
 void AAWArenaRenderer::ProcessEvents(const TArray<Automata::SimEvent> &Events, int32 FromStep, int32 ToStep)
 {
     CombatEffects->ProcessEvents(Events, FromStep, ToStep);
+}
+
+bool AAWArenaRenderer::BeginExtractionAnimation()
+{
+    ResolveTankActors();
+    return ExtractionPresentation && ExtractionPresentation->BeginAbduction(PlayerOneTank);
+}
+
+bool AAWArenaRenderer::IsExtractionAnimating() const
+{
+    return ExtractionPresentation && ExtractionPresentation->IsAbducting();
+}
+
+void AAWArenaRenderer::ClearExtraction()
+{
+    if (ExtractionPresentation)
+        ExtractionPresentation->Clear();
 }
 
 void AAWArenaRenderer::ResetVisuals()

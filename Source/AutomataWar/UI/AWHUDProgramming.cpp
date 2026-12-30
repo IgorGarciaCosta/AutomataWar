@@ -30,6 +30,8 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
     case EAWMatchPhase::Programming:
         bReplayPlaying = false;
         bMatchResultPending = false;
+        bExtractionAnimationPending = false;
+        bExtractionAnimationPlayed = false;
         if (UAWPlanVisualizationSubsystem *PlanVisualization = GetPlanVisualizationSubsystem())
             PlanVisualization->ClearAllPlans();
         SetAudioContext(EAWAudioContext::Planning);
@@ -46,6 +48,10 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
         }
         InitializePlanningArenaFromGameState();
         ShowScreen(EAWScreen::ReplayAutopsy);
+        if (AAWGameState* State = GetWorld()->GetGameState<AAWGameState>())
+            if (State->ResolvedRound.Rules.Type == EAWMatchRuleType::Evacuation)
+                SetStatus(FString::Printf(TEXT("EVACUATION // REACH %02d:%02d BEFORE AP RUNS OUT"),
+                    State->ResolvedRound.Rules.ExtractionX, State->ResolvedRound.Rules.ExtractionY));
         break;
     case EAWMatchPhase::Simulation:
         if (UAWPlanVisualizationSubsystem *PlanVisualization = GetPlanVisualizationSubsystem())
@@ -96,6 +102,11 @@ void UAWHUDWidget::OnResolvedRoundChanged()
 
     InitializeReplayFromGameState();
     bMatchResultPending = GS->ResolvedRound.Outcome.bMatchEnded;
+    if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Evacuation)
+    {
+        OnReplaySetSpeed(0.5f);
+        OnReplayPlay();
+    }
     if (ReplayAutopsyScreenWidget)
     {
         const bool bCanAdvanceRound = CanAdvanceToNextRound(
@@ -112,7 +123,24 @@ void UAWHUDWidget::ShowPendingMatchResult()
         !CanRevealMatchResult(GS->Phase, GS->ResolvedRound.Outcome, true))
         return;
 
+    if (GS->ResolvedRound.Outcome.EndReason == EAWMatchEndReason::Extraction && !bExtractionAnimationPlayed)
+    {
+        if (AAWArenaRenderer* Renderer = FindOrSpawnRenderer())
+        {
+            if (Renderer->BeginExtractionAnimation())
+            {
+                bExtractionAnimationPlayed = true;
+                bExtractionAnimationPending = true;
+                SetStatus(TEXT("EXTRACTION IN PROGRESS"));
+                return;
+            }
+        }
+        bExtractionAnimationPlayed = true;
+    }
+    bExtractionAnimationPending = false;
     bMatchResultPending = false;
+    if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Evacuation)
+        SetStatus(GS->ResolvedRound.Outcome.WinnerSlot == 0 ? TEXT("EXTRACTION COMPLETE") : TEXT("EVACUATION FAILED"));
     int32 ViewerSlot = 0;
     if (APlayerController *PlayerController = GetWorld()->GetFirstPlayerController())
         if (AAWPlayerState *PlayerState = PlayerController->GetPlayerState<AAWPlayerState>())
@@ -262,6 +290,7 @@ void UAWHUDWidget::InitializePlanningArenaFromGameState()
         return;
 
     Automata::SimConfig Config;
+    Config.rules = GS->ResolvedRound.Rules;
     Config.gridWidth = ArenaState.gridWidth;
     Config.gridHeight = ArenaState.gridHeight;
     Config.initialState = ArenaState;
@@ -300,6 +329,7 @@ bool UAWHUDWidget::BuildPlanningSimConfig(Automata::SimConfig &OutConfig) const
         return false;
 
     OutConfig = {};
+    OutConfig.rules = GS->ResolvedRound.Rules;
     OutConfig.gridWidth = ArenaState.gridWidth;
     OutConfig.gridHeight = ArenaState.gridHeight;
     OutConfig.seed = static_cast<uint64>(GS->ResolvedRound.Seed);

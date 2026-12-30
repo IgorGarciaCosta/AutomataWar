@@ -4,6 +4,7 @@
  */
 
 #include "AutomataSimulation.h"
+#include "AutomataMatchRules.h"
 #include <algorithm>
 
 namespace Automata
@@ -423,6 +424,8 @@ namespace Automata
             Robot.y = Y;
             events_.push_back({Step, RobotIndex, EventType::Move, X, Y});
             CollectItem(RobotIndex, static_cast<size_t>(Y * gridWidth_ + X), Step);
+            if (GetMatchRules(activeRules_.Type).ReachedObjective(Robot, RobotIndex, activeRules_))
+                break;
         }
     }
 
@@ -512,6 +515,8 @@ namespace Automata
 
     MatchResult Simulation::RunMatch(TConstArrayView<EAWCommand> CommandsA, TConstArrayView<EAWCommand> CommandsB, const SimConfig &Config)
     {
+        activeRules_ = Config.rules;
+        const IMatchRules& Rules = GetMatchRules(activeRules_.Type);
         Xorshift64 Rng{Config.seed == 0 ? 1 : Config.seed};
         if (!RestoreState(Config.initialState, Config))
         {
@@ -527,16 +532,15 @@ namespace Automata
         snapshots_.reserve(static_cast<size_t>(StepCount));
         const int32_t StartingRobot = Config.startingRobot == 1 ? 1 : 0;
         int32_t Step = 0;
-        const auto HasNoHealth = [](const RobotState &Robot)
-        { return Robot.hp <= 0; };
-
         for (int32_t Turn = 0; Turn < 2; ++Turn)
         {
             const int32_t RobotIndex = Turn == 0 ? StartingRobot : 1 - StartingRobot;
             RobotState &Robot = robots_[RobotIndex];
-            if (HasNoHealth(robots_[0]) || HasNoHealth(robots_[1]))
+            if (Rules.ShouldStop(robots_, activeRules_))
                 break;
 
+            if (Robot.hp <= 0)
+                continue;
             while (Robot.nextCommand < Commands[RobotIndex].Num())
             {
                 robots_[0].currentCommand = -1;
@@ -552,11 +556,11 @@ namespace Automata
                 Snapshot.stateHash = ComputeHash();
                 snapshots_.push_back(MoveTemp(Snapshot));
 
-                if (HasNoHealth(robots_[0]) || HasNoHealth(robots_[1]))
+                if (Rules.ShouldStop(robots_, activeRules_))
                     break;
             }
 
-            if (HasNoHealth(robots_[0]) || HasNoHealth(robots_[1]))
+            if (Rules.ShouldStop(robots_, activeRules_))
                 break;
         }
 
@@ -566,13 +570,6 @@ namespace Automata
         Result.stepsExecuted = static_cast<int32_t>(snapshots_.size());
         Result.finalHP = {robots_[0].hp, robots_[1].hp};
         Result.finalActionPoints = {robots_[0].actionPoints, robots_[1].actionPoints};
-        const bool bRobot0OutOfHealth = HasNoHealth(robots_[0]);
-        const bool bRobot1OutOfHealth = HasNoHealth(robots_[1]);
-        const int32_t MinimumActionPointCost = GetMinimumPositiveActionPointCost();
-        const bool bRobot0OutOfActionPoints = robots_[0].actionPoints < MinimumActionPointCost;
-        const bool bRobot1OutOfActionPoints = robots_[1].actionPoints < MinimumActionPointCost;
-        Result.bMatchEnded = bRobot0OutOfHealth || bRobot1OutOfHealth ||
-                             bRobot0OutOfActionPoints || bRobot1OutOfActionPoints;
         for (int32_t RobotIndex = 0; RobotIndex < 2; ++RobotIndex)
         {
             Result.finalEffects[RobotIndex] = robots_[RobotIndex].effects;
@@ -581,31 +578,7 @@ namespace Automata
             Effects.ShieldRounds = std::max(0, Effects.ShieldRounds - 1);
             Effects.AcceleratorRounds = std::max(0, Effects.AcceleratorRounds - 1);
         }
-        if (bRobot0OutOfHealth || bRobot1OutOfHealth)
-        {
-            Result.endReason = EAWMatchEndReason::Health;
-            if (bRobot0OutOfHealth != bRobot1OutOfHealth)
-                Result.outcome = bRobot0OutOfHealth ? MatchOutcome::Robot1Wins : MatchOutcome::Robot0Wins;
-        }
-        else if (bRobot0OutOfActionPoints != bRobot1OutOfActionPoints)
-        {
-            Result.endReason = EAWMatchEndReason::ActionPoints;
-            Result.outcome = bRobot0OutOfActionPoints ? MatchOutcome::Robot1Wins : MatchOutcome::Robot0Wins;
-        }
-        else if (bRobot0OutOfActionPoints && bRobot1OutOfActionPoints)
-        {
-            Result.endReason = robots_[0].hp == robots_[1].hp
-                                   ? EAWMatchEndReason::ActionPoints
-                                   : EAWMatchEndReason::Health;
-            if (robots_[0].hp > robots_[1].hp)
-                Result.outcome = MatchOutcome::Robot0Wins;
-            else if (robots_[1].hp > robots_[0].hp)
-                Result.outcome = MatchOutcome::Robot1Wins;
-        }
-        else if (robots_[0].hp > robots_[1].hp)
-            Result.outcome = MatchOutcome::Robot0Wins;
-        else if (robots_[1].hp > robots_[0].hp)
-            Result.outcome = MatchOutcome::Robot1Wins;
+        Rules.Evaluate(robots_, activeRules_, Result);
         return Result;
     }
 

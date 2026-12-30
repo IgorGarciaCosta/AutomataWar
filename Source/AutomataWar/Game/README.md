@@ -11,3 +11,9 @@ Unreal-facing match orchestration layer:
 - **AWReplayService**: Disk-backed replay save/load/list/delete/import/export with filename sanitization.
 
 Single-player planning lives under `Source/AutomataWar/AI`. The stateless planner never mutates match state; `AAWGameMode` submits its queue through `HandleSubmission` after slot 0 submits.
+
+## Challenge rules
+
+The live GameMode, planning previews and replay reconstruct the same deterministic simulation. `IMatchRules` in `Core/Sim/AutomataMatchRules.h` defines arena preparation, starting AP, step termination and terminal outcomes. Classic and Evacuation are separate strategies. The selected rule and the extraction coordinates travel with each replicated round and v11 replay; v9/v10 remain classic.
+
+Evacuation uses `/Game/Data/DA_Evacuation` for starting AP percentage and AI difficulty. The native fallback starts the player at 400 AP (80% of normal), removes AP pickups and chooses a reachable extraction cell within a conservative movement budget. The match stops on extraction or player destruction; AP depletion is evaluated after paid-for commands finish. The renderer owns the theme-coloured marker and abduction sequence, and the HUD waits until it completes before showing victory.

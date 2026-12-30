@@ -1,9 +1,11 @@
 #include "AWGameMode.h"
 #include "AWGameState.h"
+#include "AWChallengeDefinition.h"
 #include "AWPlayerState.h"
 #include "AWPlayerController.h"
 #include "AutomataWar/AI/AWAIPlanner.h"
 #include "AutomataWar/Core/AutomataRules.h"
+#include "AutomataWar/Core/Sim/AutomataMatchRules.h"
 #include "AutomataWar/Core/Sim/AutomataSimulation.h"
 #include "AutomataWar/Visual/AWSpectatorPawn.h"
 #include "Engine/World.h"
@@ -68,8 +70,22 @@ void AAWGameMode::Logout(AController *Exiting)
 
 void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
+    BeginConfiguredMatch(Difficulty, ArenaSize, Theme, false, EAWMatchRuleType::Classic);
+}
+
+void AAWGameMode::BeginEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    const UAWChallengeDefinition* Definition = LoadObject<UAWChallengeDefinition>(nullptr, TEXT("/Game/Data/DA_Evacuation.DA_Evacuation"));
+    BeginConfiguredMatch(Definition ? Definition->OpponentDifficulty : EAWDifficulty::Normal, ArenaSize, Theme,
+                          true, EAWMatchRuleType::Evacuation);
+}
+
+void AAWGameMode::BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme,
+                                       bool bSolo, EAWMatchRuleType RuleType)
+{
     bLocalMatch = true;
-    bSinglePlayerMatch = false;
+    bSinglePlayerMatch = bSolo;
+    AIDifficulty = Difficulty;
     SelectedArenaSize = ArenaSize;
     GetWorld()->GetTimerManager().ClearTimer(SubmissionTimerHandle);
 
@@ -94,24 +110,44 @@ void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSi
     Automata::Simulation ArenaGenerator;
     ArenaGenerator.RunMatch(EmptyCommands, EmptyCommands, ArenaConfig);
     PersistentRoundState = ArenaGenerator.GetFinalState();
+    FAWMatchRuleConfig Rules;
+    Rules.Type = RuleType;
+    const Automata::IMatchRules& Strategy = Automata::GetMatchRules(RuleType);
+    int32 StartingAP0 = Strategy.StartingAP(0, GetStartingActionPoints(Difficulty));
+    if (RuleType == EAWMatchRuleType::Evacuation)
+        if (const UAWChallengeDefinition* Definition = LoadObject<UAWChallengeDefinition>(nullptr, TEXT("/Game/Data/DA_Evacuation.DA_Evacuation")))
+            StartingAP0 = GetStartingActionPoints(Difficulty) * FMath::Clamp(Definition->PlayerAPPercent, 1, 100) / 100;
+    const int32 StartingAP1 = Strategy.StartingAP(1, GetStartingActionPoints(Difficulty));
+    // Try the deterministic arena generator again if the starting tile is isolated.
+    for (int32 Try = 0; !Strategy.PrepareArena(PersistentRoundState, Rules, StartingAP0) && Try < 16; ++Try)
+    {
+        ArenaConfig.seed = ++MatchArenaSeed;
+        ArenaGenerator.RunMatch(EmptyCommands, EmptyCommands, ArenaConfig);
+        PersistentRoundState = ArenaGenerator.GetFinalState();
+    }
+    if (RuleType == EAWMatchRuleType::Evacuation && Rules.ExtractionX == INDEX_NONE)
+    {
+        UE_LOG(LogAutomataGame, Error, TEXT("No reachable extraction tile."));
+        return;
+    }
 
     if (AAWGameState *GS = GetGameState<AAWGameState>())
     {
-        const int32 StartingActionPoints = GetStartingActionPoints(Difficulty);
         GS->SubmissionTimeRemaining = -1.f;
-        GS->SetActionPoints(0, StartingActionPoints);
-        GS->SetActionPoints(1, StartingActionPoints);
+        GS->SetActionPoints(0, StartingAP0);
+        GS->SetActionPoints(1, StartingAP1);
         GS->SetEffects(0, {});
         GS->SetEffects(1, {});
 
         FAWResolvedRound Round;
         Round.RoundNumber = 1;
         Round.ArenaTheme = Theme;
+        Round.Rules = Rules;
         Round.StartingSlot = ChooseRoundStartingSlot(
             Round.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
         Round.Seed = static_cast<int64>(MatchArenaSeed);
-        Round.InitialActionPoints0 = StartingActionPoints;
-        Round.InitialActionPoints1 = StartingActionPoints;
+        Round.InitialActionPoints0 = StartingAP0;
+        Round.InitialActionPoints1 = StartingAP1;
         const std::vector<uint8_t> EncodedState = Automata::EncodeRoundState(PersistentRoundState);
         Round.InitialArenaState.Append(EncodedState.data(), static_cast<int32>(EncodedState.size()));
         GS->SetResolvedRound(Round);
@@ -122,9 +158,7 @@ void AAWGameMode::BeginLocalMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSi
 
 void AAWGameMode::BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme)
 {
-    BeginLocalMatch(Difficulty, ArenaSize, Theme);
-    bSinglePlayerMatch = true;
-    AIDifficulty = Difficulty;
+    BeginConfiguredMatch(Difficulty, ArenaSize, Theme, true, EAWMatchRuleType::Classic);
 }
 
 FAWValidationResult AAWGameMode::HandleSubmission(int32 Slot, const TArray<EAWCommand> &Commands)
@@ -200,6 +234,7 @@ FAWValidationResult AAWGameMode::SubmitAICommands()
     PlanningContext.gridWidth = GridSize.X;
     PlanningContext.gridHeight = GridSize.Y;
     PlanningContext.seed = MatchArenaSeed;
+    PlanningContext.rules = GS->ResolvedRound.Rules;
     PlanningContext.startingRobot = GS->ResolvedRound.StartingSlot;
     PlanningContext.initialActionPoints = {GS->GetActionPoints(0), GS->GetActionPoints(1)};
     PlanningContext.initialEffects = {GS->GetEffects(0), GS->GetEffects(1)};
@@ -294,6 +329,7 @@ void AAWGameMode::RunSimulation()
                 Round.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
         }
         Config.startingRobot = Round.StartingSlot;
+        Config.rules = Round.Rules;
         Config.initialActionPoints = {GS->GetActionPoints(0), GS->GetActionPoints(1)};
         Config.initialEffects = {GS->GetEffects(0), GS->GetEffects(1)};
         Round.Seed = static_cast<int64>(Seed);
@@ -375,6 +411,7 @@ void AAWGameMode::AdvanceToNextRound()
     FAWResolvedRound NextRound;
     NextRound.RoundNumber = GS->ResolvedRound.RoundNumber + 1;
     NextRound.ArenaTheme = GS->ResolvedRound.ArenaTheme;
+    NextRound.Rules = GS->ResolvedRound.Rules;
     NextRound.StartingSlot = ChooseRoundStartingSlot(
         NextRound.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
     NextRound.Seed = static_cast<int64>(MatchArenaSeed);

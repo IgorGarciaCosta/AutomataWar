@@ -45,7 +45,7 @@ void UAWChallengeSelectionScreen::SelectChallenge(int32 Index)
     }
 }
 
-void UAWChallengeSelectionScreen::OnEvacuation() { SelectChallenge(0); }
+void UAWChallengeSelectionScreen::OnEvacuation() { SelectChallenge(0); BroadcastAction(EAWUIAction::StartEvacuation); }
 void UAWChallengeSelectionScreen::OnRecovery() { SelectChallenge(1); }
 void UAWChallengeSelectionScreen::OnSurvival() { SelectChallenge(2); }
 void UAWChallengeSelectionScreen::OnEfficiency() { SelectChallenge(3); }

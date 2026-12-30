@@ -154,6 +154,10 @@ struct FAWResolvedRound
     UPROPERTY(BlueprintReadOnly)
     EAWArenaTheme ArenaTheme = EAWArenaTheme::Industrial;
 
+    /** Match policy is replicated together with all round inputs. */
+    UPROPERTY(BlueprintReadOnly)
+    FAWMatchRuleConfig Rules;
+
     /** Deterministic simulation seed for arena generation and replay. */
     UPROPERTY(BlueprintReadOnly)
     int64 Seed = 0;

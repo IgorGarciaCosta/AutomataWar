@@ -9,6 +9,7 @@
 
 #include "AWScreenWidget.h"
 #include "AutomataWar/Game/AWPlayerController.h"
+#include "AutomataWar/Game/AWGameState.h"
 #include "AutomataWar/Visual/AWArenaRenderer.h"
 #include "AutomataWar/Visual/AWItem.h"
 #include "AutomataWar/Visual/AWVisualTypes.h"
@@ -73,6 +74,86 @@ void UAWHUDWidget::RunCaptureMode()
             if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(TEXT("ChallengeRecoveryButton"))))
                 Button->OnClicked.Broadcast();
         ensure(GetCurrentScreen() == EAWScreen::Challenges);
+    }
+    else if (CaptureMode.StartsWith(TEXT("Evacuation"), ESearchCase::IgnoreCase))
+    {
+        OnScreenAction(EAWUIAction::OpenChallenges);
+        if (ChallengeSelectionScreenWidget)
+            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(TEXT("ChallengeEvacuationButton"))))
+                Button->OnClicked.Broadcast();
+        if (ArenaSelectionScreenWidget)
+        {
+            ArenaSelectionScreenWidget->SelectSize(EAWArenaSize::Compact);
+            ArenaSelectionScreenWidget->SelectTheme(CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade :
+                CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic : EAWArenaTheme::Industrial);
+            if (UButton* Button = Cast<UButton>(ArenaSelectionScreenWidget->GetWidgetFromName(TEXT("ArenaStartButton"))))
+                Button->OnClicked.Broadcast();
+        }
+        if (CaptureMode.Contains(TEXT("Win")) || CaptureMode.Contains(TEXT("Beam")))
+        {
+            // A deterministic capture follows a valid route through the real submission/replay entry point.
+            AAWGameState* GS = GetWorld()->GetGameState<AAWGameState>();
+            Automata::RoundState State;
+            if (GS && Automata::DecodeRoundState(GS->ResolvedRound.InitialArenaState.GetData(),
+                    GS->ResolvedRound.InitialArenaState.Num(), State))
+            {
+                const int32 Width = State.gridWidth;
+                const int32 Start = State.robotY[0]*Width+State.robotX[0];
+                const int32 Target = GS->ResolvedRound.Rules.ExtractionY*Width+GS->ResolvedRound.Rules.ExtractionX;
+                const int32 Other = State.robotY[1]*Width+State.robotX[1];
+                TArray<int32> Parent, Queue;
+                Parent.Init(INDEX_NONE, State.grid.size());
+                Parent[Start] = Start; Queue.Add(Start);
+                for (int32 I=0; I<Queue.Num() && Parent[Target] == INDEX_NONE; ++I)
+                {
+                    int32 Current = Queue[I];
+                    for (int32 D=0; D<4; ++D)
+                    {
+                        int32 X = Current%Width+Automata::DirDX[D], Y = Current/Width+Automata::DirDY[D];
+                        if (X<0 || Y<0 || X>=Width || Y>=State.gridHeight) continue;
+                        int32 Next = Y*Width+X;
+                        if (Next==Other || Parent[Next]!=INDEX_NONE || State.grid[Next]==Automata::CellType::Cover ||
+                            State.grid[Next]==Automata::CellType::Wall) continue;
+                        Parent[Next]=Current; Queue.Add(Next);
+                    }
+                }
+                if (Parent[Target] != INDEX_NONE)
+                {
+                    TArray<int32> Route;
+                    for (int32 Pos=Target; Pos!=Start; Pos=Parent[Pos]) Route.Insert(Pos,0);
+                    TArray<EAWCommand> Commands;
+                    int32 Facing = static_cast<int32>(State.robotFacing[0]), Pos=Start;
+                    for (int32 Next : Route)
+                    {
+                        int32 DestDir = 0;
+                        for (;DestDir<4;++DestDir)
+                            if (Next%Width-Pos%Width==Automata::DirDX[DestDir] && Next/Width-Pos/Width==Automata::DirDY[DestDir]) break;
+                        while (Facing!=DestDir)
+                        {
+                            if ((Facing+3)%4==DestDir) { Commands.Add(EAWCommand::TurnLeft); Facing=(Facing+3)%4; }
+                            else { Commands.Add(EAWCommand::TurnRight); Facing=(Facing+1)%4; }
+                        }
+                        Commands.Add(EAWCommand::Move); Pos=Next;
+                    }
+                    GS->ResolvedRound.StartingSlot = 0;
+                    if (AAWPlayerController* PC = Cast<AAWPlayerController>(GetOwningPlayer()))
+                        PC->SubmitCommands(0, Commands);
+                    OnReplaySetSpeed(4.f);
+                    ScreenshotDelay = Commands.Num()/40.f + (CaptureMode.Contains(TEXT("Win")) ? 3.7f : 0.95f);
+                }
+            }
+        }
+        else if (CaptureMode.Contains(TEXT("Loss")))
+        {
+            if (AAWGameState* GS = GetWorld()->GetGameState<AAWGameState>())
+            {
+                GS->SetActionPoints(0,0);
+                if (AAWPlayerController* PC = Cast<AAWPlayerController>(GetOwningPlayer()))
+                    PC->SubmitCommands(0,{EAWCommand::Wait});
+                OnReplaySetSpeed(4.f);
+                ScreenshotDelay=4.f;
+            }
+        }
     }
     else if (CaptureMode.Equals(TEXT("Difficulty"), ESearchCase::IgnoreCase))
     {

@@ -61,7 +61,8 @@ namespace Automata
     inline constexpr std::array<int32_t, 4> DirDY = {-1, 0, 1, 0};
 
     /** Compact replay format storing one byte per command. */
-    inline constexpr uint16_t ReplayVersion = 10;
+    inline constexpr uint16_t ReplayVersion = 11;
+    inline constexpr uint16_t ThemeReplayVersion = 10;
     inline constexpr uint16_t LegacyReplayVersion = 9;
 
     /** Changes whenever command semantics or balance changes. */

@@ -18,6 +18,14 @@ void UAWHUDWidget::NativeTick(const FGeometry &MyGeometry, float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
+    if (bExtractionAnimationPending)
+    {
+        AAWArenaRenderer* Renderer = FindOrSpawnRenderer();
+        if (!Renderer || !Renderer->IsExtractionAnimating())
+            ShowPendingMatchResult();
+        return;
+    }
+
     if (CurrentScreen == EAWScreen::ReplayAutopsy && ReplayController.IsValid() && ReplayController->IsValid())
     {
         bool bReplayCompleted = false;
@@ -66,6 +74,8 @@ bool UAWHUDWidget::InitializeReplay(const FAWResolvedRound &Round)
     ReplayAccumulator = 0.0;
     LastProcessedReplayEventStep = INDEX_NONE;
     ReplaySpeed = .1f;
+    bExtractionAnimationPlayed = false;
+    bExtractionAnimationPending = false;
 
     ReplayController = MakeUnique<Automata::FAWReplayController>();
     if (!ReplayController->Initialize(MakeReplayData(Round)))
@@ -167,6 +177,7 @@ AAWArenaRenderer *UAWHUDWidget::FindOrSpawnRenderer()
 
 void UAWHUDWidget::OnReplayPlay()
 {
+    if (bExtractionAnimationPlayed) return;
     bReplayPlaying = true;
     ReplayAccumulator = 0.0;
     SetAudioContext(EAWAudioContext::Combat);
@@ -180,6 +191,7 @@ void UAWHUDWidget::OnReplayPause()
 
 void UAWHUDWidget::OnReplayStep()
 {
+    if (bExtractionAnimationPlayed) return;
     if (ReplayController.IsValid() && ReplayController->IsValid())
     {
         const bool bAdvanced = ReplayController->StepForward();
@@ -192,6 +204,7 @@ void UAWHUDWidget::OnReplayStep()
 
 void UAWHUDWidget::OnReplayStepBack()
 {
+    if (bExtractionAnimationPlayed) return;
     if (ReplayController.IsValid() && ReplayController->IsValid())
     {
         ReplayController->StepBackward();
@@ -209,6 +222,7 @@ void UAWHUDWidget::OnReplaySetSpeed(float Speed)
 
 void UAWHUDWidget::OnReplayStart()
 {
+    if (bExtractionAnimationPlayed) return;
     if (ReplayController.IsValid() && ReplayController->IsValid())
     {
         ReplayController->SeekToStep(0);

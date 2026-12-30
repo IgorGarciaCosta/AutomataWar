@@ -2,6 +2,7 @@
 #include "AWScreenWidget.h"
 #include "AutomataWar/Audio/AWAudioSubsystem.h"
 #include "AutomataWar/Game/AWGameSubsystem.h"
+#include "AutomataWar/Visual/AWArenaRenderer.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
@@ -52,7 +53,14 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
     switch (Action)
     {
     case EAWUIAction::OpenChallenges:
+        PendingRule = EAWMatchRuleType::Classic;
         ShowScreen(EAWScreen::Challenges);
+        break;
+    case EAWUIAction::StartEvacuation:
+        PendingRule = EAWMatchRuleType::Evacuation;
+        bSinglePlayer = true;
+        PendingDifficulty = EAWDifficulty::Normal;
+        ShowScreen(EAWScreen::ArenaSelection);
         break;
     case EAWUIAction::SinglePlayer:
         OnSinglePlayerNav();
@@ -74,7 +82,7 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
         }
         break;
     case EAWUIAction::BackToDifficulty:
-        ShowScreen(EAWScreen::Difficulty);
+        ShowScreen(PendingRule == EAWMatchRuleType::Evacuation ? EAWScreen::Challenges : EAWScreen::Difficulty);
         break;
     case EAWUIAction::LocalMatch:
         OnLocalMatch();
@@ -165,12 +173,14 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
 
 void UAWHUDWidget::OnLocalMatch()
 {
+    PendingRule = EAWMatchRuleType::Classic;
     bSinglePlayer = false;
     ShowScreen(EAWScreen::Difficulty);
 }
 
 void UAWHUDWidget::OnSinglePlayerNav()
 {
+    PendingRule = EAWMatchRuleType::Classic;
     bSinglePlayer = true;
     ShowScreen(EAWScreen::Difficulty);
 }
@@ -185,7 +195,9 @@ void UAWHUDWidget::OnStartMatch(EAWArenaSize ArenaSize)
 {
     if (UAWGameSubsystem *Sub = GetSubsystem())
     {
-        if (bSinglePlayer)
+        if (PendingRule == EAWMatchRuleType::Evacuation)
+            Sub->StartEvacuationMatch(ArenaSize, PendingTheme);
+        else if (bSinglePlayer)
             Sub->StartSinglePlayerMatch(PendingDifficulty, ArenaSize, PendingTheme);
         else
             Sub->StartLocalMatch(PendingDifficulty, ArenaSize, PendingTheme);
@@ -284,7 +296,16 @@ void UAWHUDWidget::OnReplayBrowserNav()
 
 void UAWHUDWidget::OnLanguageRef() { ShowScreen(EAWScreen::LanguageReference); }
 
-void UAWHUDWidget::OnBackToMainMenu() { ShowScreen(EAWScreen::MainMenu); }
+void UAWHUDWidget::OnBackToMainMenu()
+{
+    bExtractionAnimationPending = false;
+    bExtractionAnimationPlayed = false;
+    bMatchResultPending = false;
+    bReplayPlaying = false;
+    if (AAWArenaRenderer* Renderer = FindOrSpawnRenderer())
+        Renderer->ClearExtraction();
+    ShowScreen(EAWScreen::MainMenu);
+}
 
 void UAWHUDWidget::OnQuit()
 {

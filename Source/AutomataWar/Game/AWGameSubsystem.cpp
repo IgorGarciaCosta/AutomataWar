@@ -48,6 +48,15 @@ void UAWGameSubsystem::StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArena
     OnError.Broadcast(TEXT("Single-player match requires the Automata War arena."));
 }
 
+void UAWGameSubsystem::StartEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+    if (AAWGameMode* GM = World ? World->GetAuthGameMode<AAWGameMode>() : nullptr)
+        GM->BeginEvacuationMatch(ArenaSize, Theme);
+    else
+        OnError.Broadcast(TEXT("Evacuation requires the Automata War arena."));
+}
+
 void UAWGameSubsystem::NextRound()
 {
     UWorld *World = GetGameInstance()->GetWorld();

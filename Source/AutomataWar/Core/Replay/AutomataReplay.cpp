@@ -136,8 +136,15 @@ namespace Automata
         for (uint16_t Index = 0; Index < lenB; ++Index)
             out.push_back(static_cast<uint8_t>(data.commandsB[Index]));
 
-        if (data.version >= ReplayVersion)
+        if (data.version >= ThemeReplayVersion)
             out.push_back(data.arenaTheme <= 2 ? data.arenaTheme : 0);
+
+        if (data.version >= ReplayVersion)
+        {
+            out.push_back(static_cast<uint8_t>(data.rules.Type));
+            out.push_back(static_cast<uint8_t>(FMath::Clamp(data.rules.ExtractionX, 0, 255)));
+            out.push_back(static_cast<uint8_t>(FMath::Clamp(data.rules.ExtractionY, 0, 255)));
+        }
 
         // CRC.
         uint32_t crc = Crc32(out.data(), out.size());
@@ -170,7 +177,7 @@ namespace Automata
 
         result.data.version = ReadU16(p);
         p += 2;
-        if (result.data.version != ReplayVersion && result.data.version != LegacyReplayVersion)
+        if (result.data.version != ReplayVersion && result.data.version != ThemeReplayVersion && result.data.version != LegacyReplayVersion)
         {
             result.error = ReplayError::VersionMismatch;
             return result;
@@ -290,7 +297,7 @@ namespace Automata
         p += lenB;
         remaining -= lenB;
 
-        if (result.data.version == ReplayVersion)
+        if (result.data.version >= ThemeReplayVersion)
         {
             if (remaining < 5)
             {
@@ -302,8 +309,33 @@ namespace Automata
             --remaining;
         }
 
+        if (result.data.version >= ReplayVersion)
+        {
+            if (remaining < 7)
+            {
+                result.error = ReplayError::Truncated;
+                return result;
+            }
+            const uint8_t Mode = *p++;
+            const int32 X = *p++, Y = *p++;
+            remaining -= 3;
+            if (Mode > static_cast<uint8_t>(EAWMatchRuleType::Evacuation) ||
+                (Mode == static_cast<uint8_t>(EAWMatchRuleType::Evacuation) &&
+                    (X >= InitialState.gridWidth || Y >= InitialState.gridHeight)))
+            {
+                result.error = ReplayError::InvalidState;
+                return result;
+            }
+            result.data.rules.Type = static_cast<EAWMatchRuleType>(Mode);
+            if (result.data.rules.Type == EAWMatchRuleType::Evacuation)
+            {
+                result.data.rules.ExtractionX = X;
+                result.data.rules.ExtractionY = Y;
+            }
+        }
+
         // CRC.
-        if (remaining < 4)
+        if (remaining != 4)
         {
             result.error = ReplayError::Truncated;
             return result;

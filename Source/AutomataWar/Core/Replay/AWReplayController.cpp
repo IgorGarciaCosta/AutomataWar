@@ -9,7 +9,9 @@ namespace Automata
         bValid_ = false;
         commandsA_ = Data.commandsA;
         commandsB_ = Data.commandsB;
+        config_ = {};
         config_.seed = Data.seed;
+        config_.rules = Data.rules;
         config_.startingRobot = Data.startingRobot == 1 ? 1 : 0;
         config_.initialActionPoints = {Data.initialActionPointsA, Data.initialActionPointsB};
         config_.initialEffects = {Data.initialEffectsA, Data.initialEffectsB};

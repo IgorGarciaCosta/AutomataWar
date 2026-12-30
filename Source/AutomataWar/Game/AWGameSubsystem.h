@@ -40,6 +40,8 @@ public:
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Local")
     void StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
+    void StartEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
+
     /** Advance to next round (local or host). */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Match")
     void NextRound();

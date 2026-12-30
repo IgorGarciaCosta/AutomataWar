@@ -71,6 +71,8 @@ FText UAWMatchResultPopupWidget::FormatResultText(int32 WinnerSlot, int32 Viewer
                                                   EAWMatchEndReason EndReason, bool bUsePlayerLabels,
                                                   const UEnum *MessageEnum)
 {
+    if (EndReason == EAWMatchEndReason::Extraction)
+        return WinnerSlot == ViewerSlot ? INVTEXT("VICTORY // EXTRACTION COMPLETE") : INVTEXT("DEFEAT // TARGET EXTRACTED");
     const bool bDraw = WinnerSlot != 0 && WinnerSlot != 1;
     const bool bViewerWon = WinnerSlot == ViewerSlot;
     const EResultMessageIndex MessageIndex = bDraw

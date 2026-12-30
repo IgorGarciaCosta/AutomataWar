@@ -64,7 +64,29 @@ enum class EAWMatchEndReason : uint8
 {
     None UMETA(DisplayName = "None"),
     Health UMETA(DisplayName = "Health"),
-    ActionPoints UMETA(DisplayName = "Action Points")
+    ActionPoints UMETA(DisplayName = "Action Points"),
+    Extraction UMETA(DisplayName = "Extraction")
+};
+
+/** Explicit match policy, stored in simulation and replay inputs. */
+UENUM(BlueprintType)
+enum class EAWMatchRuleType : uint8
+{
+    Classic,
+    Evacuation
+};
+
+USTRUCT(BlueprintType)
+struct FAWMatchRuleConfig
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly)
+    EAWMatchRuleType Type = EAWMatchRuleType::Classic;
+    UPROPERTY(BlueprintReadOnly)
+    int32 ExtractionX = INDEX_NONE;
+    UPROPERTY(BlueprintReadOnly)
+    int32 ExtractionY = INDEX_NONE;
 };
 
 /** Return the AP reserved while a command is present in a player's program. */

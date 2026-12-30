@@ -244,4 +244,7 @@ private:
     bool bSinglePlayer = false;
     EAWDifficulty PendingDifficulty = EAWDifficulty::Normal;
     EAWArenaTheme PendingTheme = EAWArenaTheme::Industrial;
+    EAWMatchRuleType PendingRule = EAWMatchRuleType::Classic;
+    bool bExtractionAnimationPending = false;
+    bool bExtractionAnimationPlayed = false;
 };

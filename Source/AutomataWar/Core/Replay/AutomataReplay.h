@@ -37,7 +37,8 @@ namespace Automata
      *   [...]     commandsA bytes
      *   [N..N+1] commandsB length (uint16)
      *   [N+2..M] commandsB bytes
-     *   [M]      arena theme (v10 only; v9 defaults to Industrial)
+     *   [M]      arena theme (v10+; v9 defaults to Industrial)
+     *   [M+1..3] match rule type and extraction coordinates (v11+)
      *   [...]    CRC-32 of all preceding bytes
      */
     struct ReplayData
@@ -46,6 +47,7 @@ namespace Automata
         uint64_t rulesetHash = RulesetHash;
         uint64_t seed = 0;
         uint8_t arenaTheme = 0; // Presentation metadata.
+        FAWMatchRuleConfig rules;
         int32_t initialActionPointsA = InitialActionPoints;
         int32_t initialActionPointsB = InitialActionPoints;
         int32_t startingRobot = 0;

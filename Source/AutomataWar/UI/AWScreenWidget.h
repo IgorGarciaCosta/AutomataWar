@@ -62,7 +62,8 @@ enum class EAWUIAction : uint8
     ReplayLoad,
     ReplayExport,
     ReplayImport,
-    OpenChallenges
+    OpenChallenges,
+    StartEvacuation
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FAWUIActionEvent, EAWUIAction);

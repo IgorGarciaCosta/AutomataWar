@@ -21,7 +21,7 @@ Designer-authored UMG presentation for Automata War with native C++ behavior.
 4. **Replay Autopsy** — Persistent arena viewport with programming bays, replay docks, playback controls, and next round
 5. **Replay Browser** — Lists Saved/Replays, load/watch, base64 export/import
 6. **Command Reference** — Describes all nine available commands
-7. **Challenges** — Select Evacuation, Recovery, Survival, or Efficiency; mission execution is a separate feature.
+7. **Challenges** — Select Evacuation, Recovery, Survival, or Efficiency; Evacuation opens arena setup and starts a playable challenge; the other three cards remain previews.
 
 Main Menu, setup, Replay Browser, and Language Reference use opaque full-screen backdrops. Replay Autopsy exposes the arena only through its central framed viewport while both planning and playback remain on that screen.
 

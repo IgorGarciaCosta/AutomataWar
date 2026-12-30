@@ -23,6 +23,7 @@ class ATableObstacle;
 class UAWCombatEffectsComponent;
 class UAWPlanProjectionComponent;
 class UAWArenaSceneryComponent;
+class UAWExtractionPresentationComponent;
 
 /**
  * @brief Presentation-only arena actor: grid floor, cover, projectile bolts,
@@ -60,6 +61,11 @@ public:
 
     /** Process a batch of sim events for VFX/audio triggers. */
     void ProcessEvents(const TArray<Automata::SimEvent> &Events, int32 FromStep, int32 ToStep);
+
+    /** Present the terminal extraction sequence; simulation has already ended. */
+    bool BeginExtractionAnimation();
+    bool IsExtractionAnimating() const;
+    void ClearExtraction();
 
     /** Reset visuals to initial state. */
     void ResetVisuals();
@@ -135,6 +141,9 @@ protected:
     /** Owns instanced, terrain-aligned decorations for the current theme. */
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
     TObjectPtr<UAWArenaSceneryComponent> Scenery;
+
+    UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
+    TObjectPtr<UAWExtractionPresentationComponent> ExtractionPresentation;
 
     /** Tank instances authored directly in the arena level. */
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Arena|Actors")

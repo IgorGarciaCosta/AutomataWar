@@ -134,6 +134,7 @@ namespace Automata
         std::array<int32_t, 2> initialActionPoints = {InitialActionPoints, InitialActionPoints};
         std::array<FAWRobotEffects, 2> initialEffects;
         RoundState initialState;
+        FAWMatchRuleConfig rules;
     };
 
     /** Runs both queues until they finish or either tank reaches zero HP. */
@@ -188,6 +189,7 @@ namespace Automata
         std::vector<StepSnapshot> snapshots_;
         RoundState finalState_;
         uint64_t finalHash_ = 0;
+        FAWMatchRuleConfig activeRules_;
     };
 
 } // namespace Automata

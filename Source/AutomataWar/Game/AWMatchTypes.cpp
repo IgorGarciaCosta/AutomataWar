@@ -5,6 +5,7 @@ Automata::ReplayData MakeReplayData(const FAWResolvedRound &Round)
 {
     Automata::ReplayData Data;
     Data.seed = static_cast<uint64>(Round.Seed);
+    Data.rules = Round.Rules;
     Data.arenaTheme = static_cast<uint8>(Round.ArenaTheme);
     Data.startingRobot = Round.StartingSlot;
     Data.initialActionPointsA = Round.InitialActionPoints0;
@@ -24,6 +25,7 @@ FAWResolvedRound MakeResolvedRound(Automata::ReplayData Data)
     FAWResolvedRound Round;
     Round.StartingSlot = Data.startingRobot;
     Round.Seed = static_cast<int64>(Data.seed);
+    Round.Rules = Data.rules;
     Round.ArenaTheme = Data.arenaTheme <= 2 ? static_cast<EAWArenaTheme>(Data.arenaTheme) : EAWArenaTheme::Industrial;
     Round.InitialActionPoints0 = Data.initialActionPointsA;
     Round.InitialActionPoints1 = Data.initialActionPointsB;

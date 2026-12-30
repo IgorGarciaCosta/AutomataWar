@@ -42,6 +42,9 @@ public:
     void BeginLocalMatch(EAWDifficulty Difficulty = EAWDifficulty::Normal,
                          EAWArenaSize ArenaSize = EAWArenaSize::Standard, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
+    /** Start the configured single-player challenge. */
+    void BeginEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
+
     /** Reset the standalone world and assign slot 1 to the selected AI planner. */
     void BeginSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
@@ -98,6 +101,9 @@ protected:
 
     /** Generate and submit slot 1 through HandleSubmission after the human submits. */
     FAWValidationResult SubmitAICommands();
+
+    void BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme,
+                              bool bSolo, EAWMatchRuleType RuleType);
 
     /** Pure queue, reservation, and submission bookkeeping for both slots. */
     FAWSubmissionState SubmissionState;
