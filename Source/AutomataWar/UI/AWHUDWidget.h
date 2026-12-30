@@ -16,6 +16,7 @@ class UAWPlanVisualizationSubsystem;
 class AAWArenaRenderer;
 class UAWArenaSelectionScreen;
 class UAWDifficultyScreen;
+class UAWChallengeSelectionScreen;
 class UAWLanguageReferenceScreen;
 class UAWMainMenuScreen;
 class UAWMatchResultPopupWidget;
@@ -28,7 +29,7 @@ class UWidgetSwitcher;
 enum class EAWAudioContext : uint8;
 enum class EAWUIAction : uint8;
 
-/** Six stable screen indices owned by the HUD Widget Blueprint switcher. */
+/** Seven stable screen indices owned by the HUD Widget Blueprint switcher. */
 UENUM(BlueprintType)
 enum class EAWScreen : uint8
 {
@@ -37,7 +38,8 @@ enum class EAWScreen : uint8
     ArenaSelection,
     ReplayAutopsy,
     ReplayBrowser,
-    LanguageReference
+    LanguageReference,
+    Challenges
 };
 
 /**
@@ -61,7 +63,7 @@ public:
         const FSlateRect &MyCullingRect, FSlateWindowElementList &OutDrawElements,
         int32 LayerId, const FWidgetStyle &InWidgetStyle, bool bParentEnabled) const override;
 
-    /** Select one of the six stable HUD screens. */
+    /** Select one of the seven stable HUD screens. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|UI")
     void ShowScreen(EAWScreen Screen);
 
@@ -218,6 +220,9 @@ private:
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UAWLanguageReferenceScreen> LanguageReferenceScreenWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UAWChallengeSelectionScreen> ChallengeSelectionScreenWidget;
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UAWMatchResultPopupWidget> MatchResultPopupWidget;

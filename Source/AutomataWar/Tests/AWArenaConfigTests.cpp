@@ -59,6 +59,27 @@ bool FAWArenaSelectorWidgetTree::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAWChallengeSelectorWidgetTree, "AutomataWar.UI.Challenges.AuthoredWidgetTree",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FAWChallengeSelectorWidgetTree::RunTest(const FString& Parameters)
+{
+    UClass* Class = LoadClass<UAWChallengeSelectionScreen>(nullptr,
+        TEXT("/Game/UI/Screens/WBP_AWChallengeSelectionScreen.WBP_AWChallengeSelectionScreen_C"));
+    UWidgetBlueprintGeneratedClass* Blueprint = Cast<UWidgetBlueprintGeneratedClass>(Class);
+    if (!TestNotNull(TEXT("Challenge selector Blueprint"), Blueprint))
+        return false;
+    UWidgetTree* Tree = Blueprint->GetWidgetTreeArchetype();
+    if (!TestNotNull(TEXT("Challenge selector layout"), Tree))
+        return false;
+    for (const TCHAR* Name : {TEXT("ChallengeEvacuationButton"), TEXT("ChallengeRecoveryButton"),
+                              TEXT("ChallengeSurvivalButton"), TEXT("ChallengeEfficiencyButton"),
+                              TEXT("ChallengeBackButton")})
+        TestNotNull(Name, Cast<UButton>(Tree->FindWidget(FName(Name))));
+    TestNotNull(TEXT("Selection status"), Cast<UTextBlock>(Tree->FindWidget(TEXT("ChallengeSelectionStatus"))));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAWObstacleBlueprintRedirects, "AutomataWar.Visual.Obstacles.BlueprintRedirects",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

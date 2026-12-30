@@ -18,6 +18,7 @@ void UAWMainMenuScreen::NativeConstruct()
 {
     Super::NativeConstruct();
     AW_BIND_SCREEN_BUTTON("SinglePlayerButton", UAWMainMenuScreen, OnSinglePlayer);
+    AW_BIND_SCREEN_BUTTON("ChallengesButton", UAWMainMenuScreen, OnOpenChallenges);
     AW_BIND_SCREEN_BUTTON("LocalMatchButton", UAWMainMenuScreen, OnLocalMatch);
     AW_BIND_SCREEN_BUTTON("HostLanButton", UAWMainMenuScreen, OnHostLAN);
     AW_BIND_SCREEN_BUTTON("FindLanButton", UAWMainMenuScreen, OnFindLAN);
@@ -56,6 +57,7 @@ void UAWMainMenuScreen::SelectFirstSession()
     if (SessionComboBox)
         SessionComboBox->SetSelectedIndex(0);
 }
+void UAWMainMenuScreen::OnOpenChallenges() { BroadcastAction(EAWUIAction::OpenChallenges); }
 void UAWMainMenuScreen::OnLocalMatch() { BroadcastAction(EAWUIAction::LocalMatch); }
 void UAWMainMenuScreen::OnHostLAN() { BroadcastAction(EAWUIAction::HostLAN); }
 void UAWMainMenuScreen::OnFindLAN() { BroadcastAction(EAWUIAction::FindLAN); }

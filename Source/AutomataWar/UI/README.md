@@ -10,7 +10,7 @@ Designer-authored UMG presentation for Automata War with native C++ behavior.
 - `AWHUDWidget.h/cpp` - Root widget lifecycle, rendering and shared services
 - `AWHUDNavigation.cpp`, `AWHUDProgramming.cpp`, `AWHUDReplay.cpp`, `AWHUDReplayBrowser.cpp` - Navigation, match flow, playback and replay storage interactions
 - `Audio/AWAudioSubsystem.h/cpp` — Persistent owner of music assets, components, gain staging, and crossfades
-- `WBP_AWHUD` — Responsive shell, status bar, and six-screen switcher
+- `WBP_AWHUD` — Responsive shell, status bar, and seven-screen switcher
 - `Content/UI/Screens` — Independently editable screen Widget Blueprints and reusable simulation dock
 
 ## Screens
@@ -21,6 +21,7 @@ Designer-authored UMG presentation for Automata War with native C++ behavior.
 4. **Replay Autopsy** — Persistent arena viewport with programming bays, replay docks, playback controls, and next round
 5. **Replay Browser** — Lists Saved/Replays, load/watch, base64 export/import
 6. **Command Reference** — Describes all nine available commands
+7. **Challenges** — Select Evacuation, Recovery, Survival, or Efficiency; mission execution is a separate feature.
 
 Main Menu, setup, Replay Browser, and Language Reference use opaque full-screen backdrops. Replay Autopsy exposes the arena only through its central framed viewport while both planning and playback remain on that screen.
 

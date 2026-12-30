@@ -30,6 +30,9 @@ public:
     static bool AuthorArenaSelection(UWidgetBlueprint* Blueprint);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
+    static bool AuthorChallenges(UWidgetBlueprint* MainMenu, UWidgetBlueprint* Challenges, UWidgetBlueprint* HUD);
+
+    UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
     static UWidget *GetRootWidget(UWidgetTree *WidgetTree);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")

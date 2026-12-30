@@ -64,6 +64,16 @@ void UAWHUDWidget::RunCaptureMode()
                 ClickSelector(TEXT("ArenaStartButton"));
         }
     }
+    else if (CaptureMode.StartsWith(TEXT("Challenges"), ESearchCase::IgnoreCase))
+    {
+        if (MainMenuScreenWidget)
+            if (UButton* Button = Cast<UButton>(MainMenuScreenWidget->GetWidgetFromName(TEXT("ChallengesButton"))))
+                Button->OnClicked.Broadcast();
+        if (ChallengeSelectionScreenWidget && CaptureMode.Equals(TEXT("ChallengesSelected"), ESearchCase::IgnoreCase))
+            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(TEXT("ChallengeRecoveryButton"))))
+                Button->OnClicked.Broadcast();
+        ensure(GetCurrentScreen() == EAWScreen::Challenges);
+    }
     else if (CaptureMode.Equals(TEXT("Difficulty"), ESearchCase::IgnoreCase))
     {
         OnSinglePlayerNav();

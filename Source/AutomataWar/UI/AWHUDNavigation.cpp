@@ -14,6 +14,7 @@ void UAWHUDWidget::ShowScreen(EAWScreen Screen)
     {
     case EAWScreen::MainMenu:
     case EAWScreen::Difficulty:
+    case EAWScreen::Challenges:
     case EAWScreen::ArenaSelection:
         SetAudioContext(EAWAudioContext::Frontend);
         break;
@@ -50,6 +51,9 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
 {
     switch (Action)
     {
+    case EAWUIAction::OpenChallenges:
+        ShowScreen(EAWScreen::Challenges);
+        break;
     case EAWUIAction::SinglePlayer:
         OnSinglePlayerNav();
         break;

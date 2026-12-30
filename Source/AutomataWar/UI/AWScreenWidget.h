@@ -61,7 +61,8 @@ enum class EAWUIAction : uint8
     ReplaySave,
     ReplayLoad,
     ReplayExport,
-    ReplayImport
+    ReplayImport,
+    OpenChallenges
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FAWUIActionEvent, EAWUIAction);
@@ -106,6 +107,8 @@ private:
     UFUNCTION()
     void OnSinglePlayer();
     UFUNCTION()
+    void OnOpenChallenges();
+    UFUNCTION()
     void OnLocalMatch();
     UFUNCTION()
     void OnHostLAN();
@@ -130,6 +133,26 @@ private:
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UAWTypewriterTextBlock> MainTypewriterTitle;
+};
+
+/** Selects a challenge concept without changing the active match. */
+UCLASS(Blueprintable)
+class AUTOMATAWAR_API UAWChallengeSelectionScreen : public UAWScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual void NativeConstruct() override;
+    int32 GetSelectedChallenge() const { return SelectedChallenge; }
+
+private:
+    void SelectChallenge(int32 Index);
+    int32 SelectedChallenge = INDEX_NONE;
+    UFUNCTION() void OnEvacuation();
+    UFUNCTION() void OnRecovery();
+    UFUNCTION() void OnSurvival();
+    UFUNCTION() void OnEfficiency();
+    UFUNCTION() void OnBack();
 };
 
 /** Difficulty selection for a new single-player match. */
