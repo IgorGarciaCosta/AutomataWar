@@ -1,0 +1,370 @@
+[
+  {
+    "asset": "SM_Dress_Industrial_Factory",
+    "source_file": "Sources\\city-kit-industrial\\building-a.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-industrial",
+    "sha256": "0e6ef8eb1e1bdbb9d06b5496b5daf3066e00eaf74b3fcd61b74072116a1c86cf",
+    "nominal_bounds_cm": [
+      100.0,
+      59.61,
+      70.55
+    ],
+    "pivot": "base center",
+    "triangles": 2046,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D237580) {min: {x: -50.000004, y: -29.804356, z: 0.000000}, max: {x: 50.000000, y: 29.804361, z: 70.551369}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Tank",
+    "source_file": "Sources\\city-kit-industrial\\detail-tank-large.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-industrial",
+    "sha256": "2fbf65dfbae114235dec65cc8730a870cf7d29dd76f9473218e96ee83e9f5f43",
+    "nominal_bounds_cm": [
+      91.51,
+      100.0,
+      58.34
+    ],
+    "pivot": "base center",
+    "triangles": 566,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D237080) {min: {x: -45.753498, y: -50.000000, z: 0.000000}, max: {x: 45.753502, y: 50.000000, z: 58.335159}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Container",
+    "source_file": "Sources\\city-kit-industrial\\shipping-container-a.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-industrial",
+    "sha256": "7b2d5ca874c8e659ee6cfd1614f0470b70410b2ddc7620ac83b8954dedeb861d",
+    "nominal_bounds_cm": [
+      45.3,
+      100.0,
+      42.31
+    ],
+    "pivot": "base center",
+    "triangles": 402,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D235DC0) {min: {x: -22.647713, y: -50.000000, z: 0.000000}, max: {x: 22.647713, y: 50.000000, z: 42.314606}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Crate",
+    "source_file": "Sources\\factory-kit\\box-large.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/factory-kit",
+    "sha256": "f5c7a7b4d7ec48c2695dc5241d62a38dbb54b487e6be0f089548582c91bacdfd",
+    "nominal_bounds_cm": [
+      100.0,
+      90.91,
+      50.0
+    ],
+    "pivot": "base center",
+    "triangles": 70,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D26E970) {min: {x: -50.000000, y: -45.454544, z: 0.000000}, max: {x: 50.000000, y: 45.454544, z: 50.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Barrel",
+    "source_file": "Sources\\survival-kit\\barrel.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/survival-kit",
+    "sha256": "3a0d12f6bdd1badd361f64ce0fbbf878a4ccfc2de8ff1ac4ed4c1aea2a9ee04a",
+    "nominal_bounds_cm": [
+      68.75,
+      68.75,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 412,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D652E00) {min: {x: -34.375000, y: -34.375000, z: 0.000000}, max: {x: 34.375000, y: 34.375000, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Tree",
+    "source_file": "Sources\\nature-kit\\tree_oak.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/nature-kit",
+    "sha256": "d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3",
+    "nominal_bounds_cm": [
+      52.24,
+      60.32,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 196,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D6580C0) {min: {x: -26.118626, y: -30.159187, z: 0.000000}, max: {x: 26.118626, y: 30.159187, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_Rock",
+    "source_file": "Sources\\survival-kit\\rock-a.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/survival-kit",
+    "sha256": "343bab63ea4c51a5b6c881a9d546f165789cfc26e1f60c517d59e4baa384c82a",
+    "nominal_bounds_cm": [
+      89.32,
+      100.0,
+      63.18
+    ],
+    "pivot": "base center",
+    "triangles": 104,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D6533C0) {min: {x: -44.658970, y: -50.000000, z: 0.000000}, max: {x: 44.658970, y: 50.000000, z: 63.177788}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Industrial_House",
+    "source_file": "Sources\\city-kit-suburban\\building-type-b.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-suburban",
+    "sha256": "a964a10c51bb334be677657fd8fa483531974dd15b4243575990192818e2300e",
+    "nominal_bounds_cm": [
+      100.0,
+      62.36,
+      62.23
+    ],
+    "pivot": "base center",
+    "triangles": 1748,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D658E80) {min: {x: -50.000000, y: -31.181622, z: 0.000000}, max: {x: 50.000004, y: 31.181618, z: 62.226479}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Station",
+    "source_file": "Sources\\poly\\Station.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/T7Ge6maWq4",
+    "sha256": "f10eebff62916341665063e7564c545e93f99105559c6a36849997604df815e7",
+    "nominal_bounds_cm": [
+      100.0,
+      100.0,
+      61.91
+    ],
+    "pivot": "base center",
+    "triangles": 1432,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D65F580) {min: {x: -49.999989, y: -50.000000, z: 0.000000}, max: {x: 49.999989, y: 50.000000, z: 61.909885}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Pod",
+    "source_file": "Sources\\poly\\Pod.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/npP0RG1MR3",
+    "sha256": "b0d7008bc91575c0ed98c366b1f771f7b2679a44d7405217e89396a9d9c26244",
+    "nominal_bounds_cm": [
+      100.0,
+      32.07,
+      15.78
+    ],
+    "pivot": "base center",
+    "triangles": 4938,
+    "unreal_box": "<Struct 'Box' (0x000001AC8D65F6C0) {min: {x: -50.000000, y: -16.036724, z: 0.000000}, max: {x: 50.000000, y: 16.036728, z: 15.781747}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Module",
+    "source_file": "Sources\\poly\\Module.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/hedSWVZx9E",
+    "sha256": "996f0686f5c0f1a84bf047690e66f84eb30d5d8e70c84484187200f1704dd71b",
+    "nominal_bounds_cm": [
+      50.1,
+      50.11,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 2246,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D90A80) {min: {x: -25.052126, y: -25.053289, z: 0.000000}, max: {x: 25.052126, y: 25.053291, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Crate",
+    "source_file": "Sources\\poly\\Crate.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/bPeXlVjwCH",
+    "sha256": "24c9e3d25c515a28a5f52b3c34dde505f318127f65e6e27ea2c05ba67ebe885c",
+    "nominal_bounds_cm": [
+      98.95,
+      98.95,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 2688,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D95EC0) {min: {x: -49.476673, y: -49.476677, z: 0.000000}, max: {x: 49.476673, y: 49.476677, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_AlienTree",
+    "source_file": "Sources\\poly\\AlienTree.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/poFJzEWCk8",
+    "sha256": "16b571e404dff48380d8289a92596d41a5b49e75fae9e0151d1a3fc1fc0a4e86",
+    "nominal_bounds_cm": [
+      52.63,
+      49.6,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 748,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D99B00) {min: {x: -26.314369, y: -24.798677, z: 0.000000}, max: {x: 26.314369, y: 24.798677, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_AlienPlant",
+    "source_file": "Sources\\poly\\AlienPlant.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/0X3fUj0uUF",
+    "sha256": "a55790a807e9d5af80674d4fefd4fb03d8a6bd22e8def40b86172a0359a369d8",
+    "nominal_bounds_cm": [
+      81.97,
+      81.03,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 1892,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D9C480) {min: {x: -40.984978, y: -40.516663, z: 0.000000}, max: {x: 40.984978, y: 40.516663, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Rock",
+    "source_file": "Sources\\poly\\Rock.glb",
+    "license": "CC0-1.0",
+    "author": "Quaternius",
+    "source_url": "https://poly.pizza/m/54jZKTAt5p",
+    "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c",
+    "nominal_bounds_cm": [
+      100.0,
+      95.59,
+      42.87
+    ],
+    "pivot": "base center",
+    "triangles": 222,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D9B680) {min: {x: -49.999996, y: -47.795513, z: 0.000000}, max: {x: 50.000000, y: 47.795513, z: 42.871136}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Holographic_Container",
+    "source_file": "Sources\\space-station-kit\\container-wide.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/space-station-kit",
+    "sha256": "3bed318d187ce26b816b7f84b706ecb57cffef94ab1bb8266ca91aa35073e6f0",
+    "nominal_bounds_cm": [
+      85.71,
+      85.71,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 116,
+    "unreal_box": "<Struct 'Box' (0x000001AC90D9BDC0) {min: {x: -42.857147, y: -42.857147, z: 0.000000}, max: {x: 42.857147, y: 42.857147, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Cabinet",
+    "source_file": "Sources\\mini-arcade\\arcade-machine.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/mini-arcade",
+    "sha256": "90e346f68873daae2b4ce6e8e48f9f85486d537c07527b0516191b8f6eda787b",
+    "nominal_bounds_cm": [
+      55.17,
+      74.14,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 392,
+    "unreal_box": "<Struct 'Box' (0x000001AC91372300) {min: {x: -27.586210, y: -37.068970, z: 0.000000}, max: {x: 27.586210, y: 37.068970, z: 99.999992}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_House",
+    "source_file": "Sources\\city-kit-suburban\\building-type-a.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-suburban",
+    "sha256": "49f32e20b9dcd24b1c8f6d6488807b8c8cb684cbb595bfb0bb36ad903e470faa",
+    "nominal_bounds_cm": [
+      100.0,
+      79.09,
+      64.12
+    ],
+    "pivot": "base center",
+    "triangles": 1174,
+    "unreal_box": "<Struct 'Box' (0x000001AC91514280) {min: {x: -50.000004, y: -39.543766, z: 0.000000}, max: {x: 50.000004, y: 39.543766, z: 64.118538}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Tree",
+    "source_file": "Sources\\nature-kit\\tree_blocks.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/nature-kit",
+    "sha256": "cb74bda3024bbe396c01b3d5b381a93e6d7c73241079868c19ac420ad52e475c",
+    "nominal_bounds_cm": [
+      50.63,
+      50.63,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 132,
+    "unreal_box": "<Struct 'Box' (0x000001AC91515000) {min: {x: -25.316458, y: -25.316458, z: 0.000000}, max: {x: 25.316458, y: 25.316458, z: 99.999992}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Rock",
+    "source_file": "Sources\\nature-kit\\rock_largeB.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/nature-kit",
+    "sha256": "caa8b025833d4dabf6d98fe2e96cf2fbd886693ac990df0db75f9d827194374b",
+    "nominal_bounds_cm": [
+      75.5,
+      100.0,
+      42.37
+    ],
+    "pivot": "base center",
+    "triangles": 85,
+    "unreal_box": "<Struct 'Box' (0x000001AC9151A7C0) {min: {x: -37.752060, y: -50.000000, z: 0.000000}, max: {x: 37.752056, y: 49.999996, z: 42.370296}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Crate",
+    "source_file": "Sources\\survival-kit\\box-large.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/survival-kit",
+    "sha256": "69b4052f32b7b27e5d2ee27041b091a07d4a2dd4d877168a701607a97609f0f6",
+    "nominal_bounds_cm": [
+      50.0,
+      100.0,
+      50.0
+    ],
+    "pivot": "base center",
+    "triangles": 124,
+    "unreal_box": "<Struct 'Box' (0x000001AC9151CD80) {min: {x: -25.000004, y: -50.000004, z: 0.000000}, max: {x: 25.000004, y: 50.000004, z: 50.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Barrel",
+    "source_file": "Sources\\survival-kit\\barrel-open.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/survival-kit",
+    "sha256": "f24ab1c5ab3685fc758f7e7298bf4f255f039fc6dfc7463711fbe90c4c011a41",
+    "nominal_bounds_cm": [
+      68.75,
+      68.75,
+      100.0
+    ],
+    "pivot": "base center",
+    "triangles": 380,
+    "unreal_box": "<Struct 'Box' (0x000001AC9151E800) {min: {x: -34.375000, y: -34.375000, z: 0.000000}, max: {x: 34.375000, y: 34.375000, z: 100.000000}, is_valid: True}>"
+  },
+  {
+    "asset": "SM_Dress_Arcade_Planter",
+    "source_file": "Sources\\city-kit-suburban\\planter.glb",
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source_url": "https://kenney.nl/assets/city-kit-suburban",
+    "sha256": "a876e87d908f0397dcaf94b7705835447825c4c5b39195319535415386542c17",
+    "nominal_bounds_cm": [
+      100.0,
+      75.0,
+      44.28
+    ],
+    "pivot": "base center",
+    "triangles": 204,
+    "unreal_box": "<Struct 'Box' (0x000001AC9151CEC0) {min: {x: -50.000004, y: -37.500004, z: 0.000000}, max: {x: 50.000004, y: 37.500004, z: 44.277386}, is_valid: True}>"
+  }
+]

@@ -27,6 +27,15 @@ struct FAWArenaThemeStyle
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float GridHalfWidth = 0.7f;
 };
 
+/** An editor-selected low-poly mesh with a normalized footprint and height cap. */
+USTRUCT(BlueprintType)
+struct FAWArenaSceneryEntry
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMesh> Mesh;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.08", ClampMax="0.95")) float RadiusCells = 0.40f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.10", ClampMax="2.0")) float MaxHeightCells = 1.10f;
+};
 /** Optional editor-authored override per theme, with native built-in presets. */
 UCLASS(BlueprintType)
 class AUTOMATAWAR_API UAWArenaThemeAsset : public UDataAsset
@@ -54,12 +63,19 @@ public:
     }
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewFloor;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Art") TObjectPtr<UTexture2D> PreviewCover;
+    /** Curated meshes for the seeded, collision-free exterior dressing generator. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Scenery") TArray<FAWArenaSceneryEntry> SceneryEntries;
+    /** Approximate number of pieces per Width + Height cells, bounded by MaxSceneryCount. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Scenery", meta=(ClampMin="0.0", ClampMax="2.0")) float SceneryDensity = 0.65f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Scenery", meta=(ClampMin="0", ClampMax="64")) int32 MaxSceneryCount = 40;
     static FAWArenaThemeStyle DefaultStyle(EAWArenaTheme Theme);
     static UAWArenaThemeAsset* LoadTheme(EAWArenaTheme Theme);
     static int32 FloorVariant(int32 X, int32 Y);
     /** Keep exterior scene groups at an authored distance from the board edge. */
     static float RemapSceneAnchor(float Anchor, float AuthoredSpan, float NewSpan);
-    static constexpr float SceneMarginCells = 2.5f;
+    /** Scenery sizes are increased uniformly without altering the source assets. */
+    static constexpr float SceneryVisualScale = 1.5f;
+    static constexpr float SceneMarginCells = 5.65f;
     /** Rectangles in cell units, deliberately outside the arena. */
     static TArray<FBox2D> DressingBounds(int32 Width, int32 Height);
 };

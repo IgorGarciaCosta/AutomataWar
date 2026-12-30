@@ -18,6 +18,7 @@
 #include "AutomataWar/Visual/AWVisualTypes.h"
 #include "AutomataWar/Visual/AWRetroStyle.h"
 #include "AutomataWar/Visual/AWArenaTheme.h"
+#include "AutomataWar/Visual/AWArenaSceneryComponent.h"
 #include "AutomataWar/Visual/AWIsometricCamera.h"
 #include "Materials/Material.h"
 #include "Engine/StaticMesh.h"
@@ -142,7 +143,7 @@ bool FObliqueCameraFraming::RunTest(const FString& Parameters)
             }
             else
                 TestTrue(TEXT("Camera aims at arena center"), (Center-Location).GetSafeNormal().Equals(Forward,0.0001));
-            const FVector Extent(Grid.X*Cell*0.5 + UAWArenaThemeAsset::SceneMarginCells*Cell, Grid.Y*Cell*0.5 + UAWArenaThemeAsset::SceneMarginCells*Cell, Cell);
+            const FVector Extent(Grid.X*Cell*0.5 + AAWIsometricCamera::CameraMarginCells*Cell, Grid.Y*Cell*0.5 + AAWIsometricCamera::CameraMarginCells*Cell, Cell);
             for (const int32 X : {-1, 1})
                 for (const int32 Y : {-1, 1})
                     for (const int32 Z : {-1, 1})
@@ -440,5 +441,75 @@ bool FVFXAssetContract::RunTest(const FString &Parameters)
     TestTrue(TEXT("Shield shell renders from inside and outside"), ShieldMaterial->IsTwoSided());
     return true;
 }
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArenaProceduralScenery, "AutomataWar.Visual.ArenaTheme.ProceduralScenery",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FArenaProceduralScenery::RunTest(const FString& Parameters)
+{
+    // A small heterogeneous fixture exercises tall silhouettes and short foreground props.
+    const TArray<FAWSceneryShape> Shapes = {{0.45f, 1.25f}, {0.30f, 0.5f}, {0.55f, 1.5f}, {0.18f, 0.30f}};
+    int32 PreviousCount = 0;
+    for (const int32 Size : {8, 16, 32})
+    {
+        const auto Layout = UAWArenaSceneryComponent::GenerateLayout(Size, Size, 12345, EAWArenaTheme::Industrial, Shapes, 0.65f, 40);
+        const auto Replay = UAWArenaSceneryComponent::GenerateLayout(Size, Size, 12345, EAWArenaTheme::Industrial, Shapes, 0.65f, 40);
+        const auto OtherSeed = UAWArenaSceneryComponent::GenerateLayout(Size, Size, 67890, EAWArenaTheme::Industrial, Shapes, 0.65f, 40);
+        const auto OtherTheme = UAWArenaSceneryComponent::GenerateLayout(Size, Size, 12345, EAWArenaTheme::Arcade, Shapes, 0.65f, 40);
+        TestTrue(TEXT("Prop count scales with arena size"), Layout.Num() > PreviousCount);
+        PreviousCount = Layout.Num();
+        TestTrue(TEXT("Bounded number of objects"), Layout.Num() <= 40);
+        TestEqual(TEXT("Repeat initialization has the same count"), Layout.Num(), Replay.Num());
+        for (int32 I = 0; I < Layout.Num(); ++I)
+        {
+            const FAWSceneryPlacement& P = Layout[I];
+            if (Replay.IsValidIndex(I))
+            {
+                TestEqual(TEXT("Deterministic mesh choice"), P.ShapeIndex, Replay[I].ShapeIndex);
+                TestTrue(TEXT("Deterministic position and yaw"), P.Position.Equals(Replay[I].Position) && P.Yaw == Replay[I].Yaw);
+            }
+            const float R = P.RadiusCells;
+            const float Inner = UAWArenaSceneryComponent::InnerClearanceCells;
+            const float Outer = UAWArenaThemeAsset::SceneMarginCells;
+            TestTrue(TEXT("Full footprint is outside existing walls"),
+                P.Position.X + R <= -Inner + 0.001f || P.Position.X - R >= Size + Inner - 0.001f ||
+                P.Position.Y + R <= -Inner + 0.001f || P.Position.Y - R >= Size + Inner - 0.001f);
+            TestTrue(TEXT("Full footprint fits exterior frame"),
+                P.Position.X - R >= -Outer - 0.001f && P.Position.X + R <= Size + Outer + 0.001f &&
+                P.Position.Y - R >= -Outer - 0.001f && P.Position.Y + R <= Size + Outer + 0.001f);
+            if (P.Position.X < 0 && P.Position.Y >= 0 && P.Position.Y <= Size)
+                TestTrue(TEXT("Foreground decor is short"), Shapes[P.ShapeIndex].HeightCells <= 0.72f);
+            for (int32 J = 0; J < I; ++J)
+            {
+                const float Gap = R + Layout[J].RadiusCells + UAWArenaSceneryComponent::SeparationCells;
+                TestTrue(TEXT("No overlapping decorative footprints"),
+                    FVector2D::DistSquared(P.Position, Layout[J].Position) + 0.001 >= Gap * Gap);
+            }
+        }
+        TestTrue(TEXT("Different seeds change the layout"), Layout.Num() > 0 && OtherSeed.Num() > 0 &&
+            !Layout[0].Position.Equals(OtherSeed[0].Position));
+        TestTrue(TEXT("Different themes change the layout"), Layout.Num() > 0 && OtherTheme.Num() > 0 &&
+            !Layout[0].Position.Equals(OtherTheme[0].Position));
+    }
+    TestTrue(TEXT("Missing meshes are safe"), UAWArenaSceneryComponent::GenerateLayout(16,16,1,EAWArenaTheme::Arcade,{},0.65f,40).IsEmpty());
+    TestTrue(TEXT("Density zero disables decorative generation"), UAWArenaSceneryComponent::GenerateLayout(16,16,1,EAWArenaTheme::Arcade,Shapes,0.f,40).IsEmpty());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FArenaSceneryTerrainHeight, "AutomataWar.Visual.ArenaTheme.SceneryTerrainHeight",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FArenaSceneryTerrainHeight::RunTest(const FString& Parameters)
+{
+    double Z = 0.0;
+    const FVector A(0, 0, 0), B(100, 0, 100), C(0, 100, 200);
+    TestTrue(TEXT("Point inside terrain triangle"), UAWArenaSceneryComponent::SampleTriangleHeight(A,B,C,FVector2D(25,25),Z));
+    TestTrue(TEXT("Height is interpolated on the actual slope"), FMath::IsNearlyEqual(Z,75.0));
+    TestFalse(TEXT("Outside triangle rejected"), UAWArenaSceneryComponent::SampleTriangleHeight(A,B,C,FVector2D(100,100),Z));
+    TestFalse(TEXT("Degenerate triangle rejected"), UAWArenaSceneryComponent::SampleTriangleHeight(A,A,C,FVector2D(0,20),Z));
+    return true;
+}
+
 
 #endif

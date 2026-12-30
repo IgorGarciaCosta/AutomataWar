@@ -35,6 +35,8 @@ public:
     UTextureRenderTarget2D *GetArenaRenderTarget() const { return ArenaRenderTarget; }
 
     static constexpr float PerspectiveFOV = 45.f;
+    /** Frame the board more tightly than the entire procedural scenery ring. */
+    static constexpr float CameraMarginCells = 2.8f;
 
     /** Calculate a square camera frame for the complete decorated arena. */
     static void CalculateArenaFrame(int32 GridWidth, int32 GridHeight, float CellSize, bool bPerspective,

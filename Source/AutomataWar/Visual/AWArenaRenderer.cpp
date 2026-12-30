@@ -4,6 +4,7 @@
  */
 
 #include "AWArenaRenderer.h"
+#include "AWArenaSceneryComponent.h"
 #include "AWAPItemSpawner.h"
 #include "AWCombatEffectsComponent.h"
 #include "AWIsometricCamera.h"
@@ -80,6 +81,7 @@ AAWArenaRenderer::AAWArenaRenderer()
 
     CombatEffects = CreateDefaultSubobject<UAWCombatEffectsComponent>(TEXT("CombatEffects"));
     PlanProjection = CreateDefaultSubobject<UAWPlanProjectionComponent>(TEXT("PlanProjection"));
+    Scenery = CreateDefaultSubobject<UAWArenaSceneryComponent>(TEXT("Scenery"));
 
     ObstacleClass = ATableObstable::StaticClass();
 }
@@ -110,6 +112,16 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
     InitialObstacleHealth = Config.initialState.obstacleHealth;
     InitialRobotHealth = Config.initialState.robotHP;
     ResizeArenaPresentation(Config.gridWidth, Config.gridHeight);
+    // Scenery must be generated after the selected terrain has been fitted to the board.
+    const UStaticMeshComponent* Ground = nullptr;
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+        if (It->ActorHasTag(PolygonGroundTag) && It->ActorHasTag(SceneThemeTag(ActiveTheme)))
+        {
+            Ground = It->FindComponentByClass<UStaticMeshComponent>();
+            break;
+        }
+    if (Scenery)
+        Scenery->Rebuild(Config.gridWidth, Config.gridHeight, Config.seed, ActiveTheme, ActiveArt, Ground);
     BuildFloorGrid(Config.gridWidth, Config.gridHeight);
     BuildRetroGrid(Config.gridWidth, Config.gridHeight);
     SpawnCoverVisuals(Config.gridWidth, Config.gridHeight, Grid);

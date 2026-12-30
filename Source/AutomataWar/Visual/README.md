@@ -34,3 +34,4 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - The active-tank annulus is procedural, collision-free, and follows the snapshot's sole active command
 
 - Exterior low-poly terrain: three editable AWPolygonGround static meshes in the level; vertex colors preserve separate hand-directed palettes. The board's central flat basin is fitted to board dimensions + 5 cells; the original plane is retained as a fallback. No terrain collision or game state.
+- AWArenaSceneryComponent.h/cpp owns theme-selected instanced meshes. It derives a standalone random seed from match seed, theme and grid size; calculates a bounded perimeter count from SceneryDensity; rejects overlapping footprints and keeps objects outside the walls. CPU terrain triangles provide height without enabling collision. The three DA theme assets expose each mesh, radius and maximum height, so artists can tune the result without altering gameplay.

@@ -51,10 +51,10 @@ void AAWIsometricCamera::CalculateArenaFrame(int32 GridWidth, int32 GridHeight, 
 {
     const double ArenaWidth = GridWidth * CellSize;
     const double ArenaHeight = GridHeight * CellSize;
-    // Include the decorated perimeter and the height of cover, tanks and deck.
+    // Include the board, its structural perimeter and a tighter decorative margin.
     const FVector Center(ArenaWidth * 0.5, ArenaHeight * 0.5, CellSize * 0.4);
-    const FVector HalfExtents(ArenaWidth * 0.5 + UAWArenaThemeAsset::SceneMarginCells * CellSize,
-                              ArenaHeight * 0.5 + UAWArenaThemeAsset::SceneMarginCells * CellSize, CellSize);
+    const FVector HalfExtents(ArenaWidth * 0.5 + CameraMarginCells * CellSize,
+                              ArenaHeight * 0.5 + CameraMarginCells * CellSize, CellSize);
 
     // Lower the perspective camera's aim so the near edge no longer pulls
     // the projected board toward the bottom of the square display.

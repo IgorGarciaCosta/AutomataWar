@@ -22,6 +22,7 @@ class AAWTankActor;
 class ATableObstable;
 class UAWCombatEffectsComponent;
 class UAWPlanProjectionComponent;
+class UAWArenaSceneryComponent;
 
 /**
  * @brief Presentation-only arena actor: grid floor, cover, projectile bolts,
@@ -130,6 +131,10 @@ protected:
     /** Component owning local-only plan ghosts and their runtime geometry. */
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
     TObjectPtr<UAWPlanProjectionComponent> PlanProjection;
+
+    /** Owns instanced, terrain-aligned decorations for the current theme. */
+    UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
+    TObjectPtr<UAWArenaSceneryComponent> Scenery;
 
     /** Tank instances authored directly in the arena level. */
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Arena|Actors")

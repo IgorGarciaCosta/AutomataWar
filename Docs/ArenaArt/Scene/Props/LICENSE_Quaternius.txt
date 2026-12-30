@@ -1,0 +1,2 @@
+Quaternius creator-owned models, Public Domain (CC0 1.0). https://creativecommons.org/publicdomain/zero/1.0/
+Source pages for each model and its creator are listed in SourceManifest.json. Ultimate Space Kit https://quaternius.com/packs/ultimatespacekit.html and https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX; Ultimate Modular Sci-Fi https://quaternius.com/packs/ultimatemodularscifi.html. Source geometries are unmodified except pivot/scale and palette; credit is optional.

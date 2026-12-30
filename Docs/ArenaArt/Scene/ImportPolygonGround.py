@@ -37,6 +37,7 @@ for theme in ('Industrial','Holographic','Arcade'):
     tools.import_asset_tasks([task])
     sm=lib.load_asset(dest+'/'+name)
     if not sm:raise RuntimeError('Import failed '+name)
+    sm.set_editor_property("allow_cpu_access",True)
     sm.set_material(0,mat)
     if not lib.save_loaded_asset(sm):raise RuntimeError('Save failed '+name)
     b=sm.get_bounding_box()
