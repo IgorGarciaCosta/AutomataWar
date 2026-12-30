@@ -57,6 +57,9 @@ public:
     static FAWArenaThemeStyle DefaultStyle(EAWArenaTheme Theme);
     static UAWArenaThemeAsset* LoadTheme(EAWArenaTheme Theme);
     static int32 FloorVariant(int32 X, int32 Y);
+    /** Keep exterior scene groups at an authored distance from the board edge. */
+    static float RemapSceneAnchor(float Anchor, float AuthoredSpan, float NewSpan);
+    static constexpr float SceneMarginCells = 2.5f;
     /** Rectangles in cell units, deliberately outside the arena. */
     static TArray<FBox2D> DressingBounds(int32 Width, int32 Height);
 };

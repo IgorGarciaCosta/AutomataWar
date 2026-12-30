@@ -16,6 +16,7 @@
 #include "TableObstable.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 
 namespace
@@ -28,6 +29,27 @@ namespace
     const FName ArenaRailWestTag(TEXT("Rail_West"));
     const FName ArenaRailEastTag(TEXT("Rail_East"));
     const FName ArenaDressingTag(TEXT("ArenaDressing"));
+    const FName ThemeSceneTag(TEXT("AWThemeScene"));
+    const FName PolygonGroundTag(TEXT("AWPolygonGround"));
+    FName SceneThemeTag(EAWArenaTheme Theme)
+    {
+        switch (Theme)
+        {
+        case EAWArenaTheme::Holographic: return TEXT("AWScene_Holographic");
+        case EAWArenaTheme::Arcade: return TEXT("AWScene_Arcade");
+        default: return TEXT("AWScene_Industrial");
+        }
+    }
+    float ReadAnchor(const AActor* Actor, const TCHAR* Prefix, float Default)
+    {
+        for (const FName& Tag : Actor->Tags)
+        {
+            const FString Value = Tag.ToString();
+            if (Value.StartsWith(Prefix))
+                return FCString::Atof(*Value.Mid(FCString::Strlen(Prefix)));
+        }
+        return Default;
+    }
 }
 
 AAWArenaRenderer::AAWArenaRenderer()
@@ -118,6 +140,14 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
     UMaterialInterface *Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_ArenaThemeDeck);
     if (!Industrial) Industrial = LoadObject<UMaterialInterface>(nullptr, AWVisualAssets::M_Robot);
 
+    bool bHasPolygonGround = false;
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+        if (It->ActorHasTag(PolygonGroundTag) && It->ActorHasTag(SceneThemeTag(ActiveTheme)))
+        {
+            bHasPolygonGround = true;
+            break;
+        }
+
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
         AActor *Actor = *It;
@@ -128,8 +158,24 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
         if (Actor->ActorHasTag(ArenaRailSouthTag) || Actor->ActorHasTag(ArenaRailNorthTag) || Actor->ActorHasTag(ArenaRailWestTag) || Actor->ActorHasTag(ArenaRailEastTag))
             Actor->SetActorHiddenInGame(ActiveArt && ActiveArt->DeckMaterial);
 
+        if (Actor->ActorHasTag(PolygonGroundTag))
+        {
+            const bool bActive = Actor->ActorHasTag(SceneThemeTag(ActiveTheme));
+            Actor->SetActorHiddenInGame(!bActive);
+            Actor->SetActorEnableCollision(false);
+            const FTransform& Original = AuthoredDressingTransforms.FindOrAdd(Actor, Actor->GetActorTransform());
+            const FVector AuthoredScale = Original.GetScale3D();
+            // Preserve the level basin under the board and scenery; slopes live outside it.
+            const float TerrainRatioX = (Width + 5.f) / (Automata::DefaultGridWidth + 5.f);
+            const float TerrainRatioY = (Height + 5.f) / (Automata::DefaultGridHeight + 5.f);
+            Actor->SetActorLocation(ArenaCenter + FVector(0.f,0.f,Original.GetLocation().Z - ArenaOrigin.Z));
+            Actor->SetActorScale3D(FVector(AuthoredScale.X * TerrainRatioX, AuthoredScale.Y * TerrainRatioY,
+                AuthoredScale.Z * FMath::Clamp(FMath::Max(TerrainRatioX,TerrainRatioY),0.75f,1.6f)));
+            continue;
+        }
         if (Actor->ActorHasTag(ArenaGroundTag))
         {
+            Actor->SetActorHiddenInGame(bHasPolygonGround);
             Actor->SetActorLocation(FVector(ArenaCenter.X, ArenaCenter.Y, Location.Z));
             // Extend the non-playable background past the square perspective frustum.
             const float BackgroundSpan = FMath::Max(Width, Height) * 4.f;
@@ -158,6 +204,26 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
             Actor->SetActorLocation(FVector(
                 ArenaOrigin.X + (bEast ? Width * CellSize + 75.f : -75.f), ArenaCenter.Y, Location.Z));
             Actor->SetActorScale3D(FVector(Scale.X, Height + 2.f, Scale.Z));
+        }
+        else if (Actor->ActorHasTag(ThemeSceneTag))
+        {
+            // Editor-authored scenery is exclusive to the selected theme. Each
+            // group retains its exact dimensions and its authored edge clearance.
+            Actor->SetActorHiddenInGame(!Actor->ActorHasTag(SceneThemeTag(ActiveTheme)));
+            Actor->SetActorEnableCollision(false);
+            const FTransform& Original = AuthoredDressingTransforms.FindOrAdd(Actor, Actor->GetActorTransform());
+            const FVector Local = Original.GetLocation() - ArenaOrigin;
+            const float AnchorX = ReadAnchor(Actor, TEXT("AWAnchorX="), Local.X);
+            const float AnchorY = ReadAnchor(Actor, TEXT("AWAnchorY="), Local.Y);
+            const float NewX = UAWArenaThemeAsset::RemapSceneAnchor(AnchorX, Automata::DefaultGridWidth * CellSize, Width * CellSize);
+            const float NewY = UAWArenaThemeAsset::RemapSceneAnchor(AnchorY, Automata::DefaultGridHeight * CellSize, Height * CellSize);
+            Actor->SetActorLocation(ArenaOrigin + Local + FVector(NewX - AnchorX, NewY - AnchorY, 0.f));
+            // Structural shell spans have fixed clearance at both ends; only
+            // their long axis adapts. Other scene props keep the authored size.
+            FVector SceneScale = Original.GetScale3D();
+            if (Actor->ActorHasTag(TEXT("AWSceneSpanX"))) SceneScale.X *= (Width * CellSize + 200.f) / (Automata::DefaultGridWidth * CellSize + 200.f);
+            if (Actor->ActorHasTag(TEXT("AWSceneSpanY"))) SceneScale.Y *= (Height * CellSize + 200.f) / (Automata::DefaultGridHeight * CellSize + 200.f);
+            Actor->SetActorScale3D(SceneScale);
         }
         else if (Actor->ActorHasTag(ArenaDressingTag))
         {
@@ -189,7 +255,7 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
                         Mat = UMaterialInstanceDynamic::Create(Industrial, Mesh);
                         Mesh->SetMaterial(Slot, Mat);
                     }
-                    Mat->SetVectorParameterValue(TEXT("BaseColor"), ActiveStyle.Surround * 0.65f);
+                    Mat->SetVectorParameterValue(TEXT("BaseColor"), ActiveStyle.Surround * (Actor->ActorHasTag(ArenaGroundTag) ? 1.f : 0.65f));
                     Mat->SetVectorParameterValue(TEXT("EmissiveColor"),FLinearColor::Black);
                     Mat->SetScalarParameterValue(TEXT("Roughness"),0.96f);
                     Mat->SetScalarParameterValue(TEXT("Metallic"),0.0f);

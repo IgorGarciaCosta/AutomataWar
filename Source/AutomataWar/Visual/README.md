@@ -19,6 +19,7 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - All collision disabled; no physics involved in gameplay
 - Two `BP_TankActor` instances, derived from `AAWTankActor`, are placed in `L_AutomataArena` and referenced by the renderer
 - Four data-only pickup Blueprints own color, effect, sound pitch, and inherited mesh defaults while native `AAWItem` retains shared behavior
+- Three exterior scenery collections are authored in L_AutomataArena under Arena Environments. AWThemeScene and AWScene_Industrial/Holographic/Arcade tags select the active set; AWAnchorX/Y store each group anchor in authored board-local units. Exterior distances and prop dimensions stay fixed when the board resizes. Theme Surround color controls the external ground; scene geometry is collision-free and not serialized into game state.
 - Arena boundary walls are map-authored; the renderer does not generate `CellType::Wall` cubes
 - Player-color: cyan (P1) vs coral (P2) with emissive differentiation
 - Cover variants chosen deterministically from cell index (3 visual styles)
@@ -31,3 +32,5 @@ C++ presentation-only visuals for Automata War. Reads simulation snapshots; neve
 - Active shields use a state-owned emissive energy sphere and vanish on one-shot absorption or timed-effect expiry
 - `NS_Destruction` supplies the larger destruction burst, layered with short-lived orange lights
 - The active-tank annulus is procedural, collision-free, and follows the snapshot's sole active command
+
+- Exterior low-poly terrain: three editable AWPolygonGround static meshes in the level; vertex colors preserve separate hand-directed palettes. The board's central flat basin is fitted to board dimensions + 5 cells; the original plane is retained as a fallback. No terrain collision or game state.

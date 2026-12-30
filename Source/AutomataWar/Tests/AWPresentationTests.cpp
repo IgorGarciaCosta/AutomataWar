@@ -98,6 +98,19 @@ bool FArenaAuthoredKits::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSceneAnchorRemapping, "AutomataWar.Visual.ArenaTheme.SceneAnchorRemapping",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSceneAnchorRemapping::RunTest(const FString& Parameters)
+{
+    for (float NewSpan : {800.f, 1600.f, 3200.f})
+    {
+        TestEqual(TEXT("Near edge clearance is preserved"), UAWArenaThemeAsset::RemapSceneAnchor(-165.f,1600.f,NewSpan), -165.f);
+        TestEqual(TEXT("Far edge clearance is preserved"), UAWArenaThemeAsset::RemapSceneAnchor(1765.f,1600.f,NewSpan), NewSpan + 165.f);
+        TestEqual(TEXT("Interior group anchors follow arena size"), UAWArenaThemeAsset::RemapSceneAnchor(800.f,1600.f,NewSpan), NewSpan * 0.5f);
+    }
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FObliqueCameraFraming, "AutomataWar.Visual.Camera.ObliqueFraming",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FObliqueCameraFraming::RunTest(const FString& Parameters)
@@ -129,7 +142,7 @@ bool FObliqueCameraFraming::RunTest(const FString& Parameters)
             }
             else
                 TestTrue(TEXT("Camera aims at arena center"), (Center-Location).GetSafeNormal().Equals(Forward,0.0001));
-            const FVector Extent(Grid.X*Cell*0.5 + 1.25*Cell, Grid.Y*Cell*0.5 + 1.25*Cell, Cell);
+            const FVector Extent(Grid.X*Cell*0.5 + UAWArenaThemeAsset::SceneMarginCells*Cell, Grid.Y*Cell*0.5 + UAWArenaThemeAsset::SceneMarginCells*Cell, Cell);
             for (const int32 X : {-1, 1})
                 for (const int32 Y : {-1, 1})
                     for (const int32 Z : {-1, 1})

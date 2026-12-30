@@ -60,6 +60,13 @@ int32 UAWArenaThemeAsset::FloorVariant(int32 X, int32 Y)
     return ((H ^ (H >> 13)) % 5u) == 0u ? 1 : 0;
 }
 
+float UAWArenaThemeAsset::RemapSceneAnchor(float Anchor, float AuthoredSpan, float NewSpan)
+{
+    if (Anchor < 0.f) return Anchor;
+    if (Anchor > AuthoredSpan) return NewSpan + Anchor - AuthoredSpan;
+    return AuthoredSpan > 0.f ? Anchor * NewSpan / AuthoredSpan : Anchor;
+}
+
 TArray<FBox2D> UAWArenaThemeAsset::DressingBounds(int32 Width, int32 Height)
 {
     const float W = Width, H = Height;

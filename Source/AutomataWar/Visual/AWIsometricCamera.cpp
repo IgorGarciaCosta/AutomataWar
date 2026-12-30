@@ -5,6 +5,7 @@
 
 #include "AWIsometricCamera.h"
 #include "AWVisualTypes.h"
+#include "AWArenaTheme.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -52,8 +53,8 @@ void AAWIsometricCamera::CalculateArenaFrame(int32 GridWidth, int32 GridHeight, 
     const double ArenaHeight = GridHeight * CellSize;
     // Include the decorated perimeter and the height of cover, tanks and deck.
     const FVector Center(ArenaWidth * 0.5, ArenaHeight * 0.5, CellSize * 0.4);
-    const FVector HalfExtents(ArenaWidth * 0.5 + 1.25 * CellSize,
-                              ArenaHeight * 0.5 + 1.25 * CellSize, CellSize);
+    const FVector HalfExtents(ArenaWidth * 0.5 + UAWArenaThemeAsset::SceneMarginCells * CellSize,
+                              ArenaHeight * 0.5 + UAWArenaThemeAsset::SceneMarginCells * CellSize, CellSize);
 
     // Lower the perspective camera's aim so the near edge no longer pulls
     // the projected board toward the bottom of the square display.
