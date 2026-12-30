@@ -41,6 +41,7 @@ public:
     void StartSinglePlayerMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme = EAWArenaTheme::Industrial);
 
     void StartEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
+    void StartSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
 
     /** Advance to next round (local or host). */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Match")

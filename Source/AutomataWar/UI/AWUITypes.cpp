@@ -24,3 +24,8 @@ FSlateFontInfo AWUIFonts::Display(int32 Size)
 {
     return FontFromContent(AWUIAssets::DisplayFontFile, Size, TEXT("Bold"));
 }
+
+FSlateFontInfo AWUIFonts::Digital(int32 Size)
+{
+    return FontFromContent(AWUIAssets::DigitalFontFile, Size, TEXT("Bold"));
+}

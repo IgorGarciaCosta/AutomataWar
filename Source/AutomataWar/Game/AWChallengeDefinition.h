@@ -18,4 +18,8 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Challenge")
     EAWDifficulty OpponentDifficulty = EAWDifficulty::Normal;
+
+    /** Target completed rounds for Survival. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Challenge", meta=(ClampMin="1", ClampMax="255"))
+    int32 SurvivalRounds = 5;
 };

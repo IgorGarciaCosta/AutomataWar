@@ -2,7 +2,11 @@
 #include "AWScreenBindings.h"
 #include "AWUITypes.h"
 #include "AWUITheme.h"
-#include "Components/Border.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/Widget.h"
@@ -87,6 +91,7 @@ void UAWReplayAutopsyScreen::NativeConstruct()
         Panel->OnCommandsChanged.RemoveAll(this);
         Panel->OnCommandsChanged.AddUObject(this, &UAWReplayAutopsyScreen::OnPanelCommandsChanged);
     }
+    CreateSurvivalCounter();
     SetProgrammingMode(false, false);
 }
 
@@ -139,8 +144,67 @@ void UAWReplayAutopsyScreen::SetProgrammingMode(bool bProgramming, bool bCanAdva
         ReplayEyebrow->SetText(bProgramming ? INVTEXT("MATCH PROGRAMMING") : INVTEXT("SIGNAL ARCHIVE // AFTER ACTION"));
     if (ReplayTitle)
         ReplayTitle->SetText(bProgramming ? INVTEXT("TACTICAL CONSOLE") : INVTEXT("TACTICAL PLAYBACK"));
+    if (SurvivalCounterPanel)
+        SurvivalCounterPanel->SetVisibility(ESlateVisibility::Collapsed);
     if (bProgramming && ReplaySpeedText)
         ReplaySpeedText->SetText(INVTEXT("PROGRAM BOTH COMBATANTS TO BEGIN"));
+}
+void UAWReplayAutopsyScreen::CreateSurvivalCounter()
+{
+    if (SurvivalCounterPanel || !ReplayArenaFeed || !WidgetTree)
+        return;
+
+    // Use the closest authored overlay containing the arena image, so the
+    // counter remains aligned to the viewport even when its size changes.
+    UOverlay* ArenaOverlay = nullptr;
+    for (UPanelWidget* Parent = ReplayArenaFeed->GetParent(); Parent; Parent = Parent->GetParent())
+        if ((ArenaOverlay = Cast<UOverlay>(Parent)))
+            break;
+    if (!ensure(ArenaOverlay))
+        return;
+
+    // A compact, transparent readout keeps the arena visible behind the HUD.
+    SurvivalCounterPanel = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("SurvivalCounterPanel"));
+
+    SurvivalCounterText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("SurvivalCounterText"));
+    SurvivalCounterText->SetFont(AWUIFonts::Digital(16));
+    SurvivalCounterText->SetJustification(ETextJustify::Center);
+    SurvivalCounterText->SetText(INVTEXT("05"));
+    SurvivalCounterText->SetShadowOffset(FVector2D(1.f, 1.f));
+    SurvivalCounterText->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+    SurvivalCounterPanel->AddChildToHorizontalBox(SurvivalCounterText)->SetVerticalAlignment(VAlign_Center);
+
+    SurvivalCounterLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("SurvivalCounterLabel"));
+    SurvivalCounterLabel->SetFont(AWUIFonts::Mono(16));
+    SurvivalCounterLabel->SetText(INVTEXT("ROUNDS LEFT"));
+    SurvivalCounterLabel->SetShadowOffset(FVector2D(1.f, 1.f));
+    SurvivalCounterLabel->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+    UHorizontalBoxSlot* LabelSlot = SurvivalCounterPanel->AddChildToHorizontalBox(SurvivalCounterLabel);
+    LabelSlot->SetVerticalAlignment(VAlign_Center);
+    LabelSlot->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+    UOverlaySlot* OverlaySlot = ArenaOverlay->AddChildToOverlay(SurvivalCounterPanel);
+    OverlaySlot->SetHorizontalAlignment(HAlign_Center);
+    OverlaySlot->SetVerticalAlignment(VAlign_Top);
+    OverlaySlot->SetPadding(FMargin(0.f, 28.f, 0.f, 0.f));
+    SurvivalCounterPanel->SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UAWReplayAutopsyScreen::SetSurvivalCounter(int32 RoundsRemaining, EAWArenaTheme Theme)
+{
+    if (ReplayTitle)
+        ReplayTitle->SetText(INVTEXT("SURVIVAL"));
+    if (ReplayEyebrow)
+        ReplayEyebrow->SetText(INVTEXT("MISSION OBJECTIVE // STAY ALIVE"));
+    if (SurvivalCounterPanel && SurvivalCounterText && SurvivalCounterLabel)
+    {
+        // Use the same readable UI accent hues as the themed arena.
+        const FLinearColor& Accent = Theme == EAWArenaTheme::Holographic ? AWUIColors::AccentCyan
+            : Theme == EAWArenaTheme::Arcade ? AWUIColors::AccentMagenta : AWUIColors::AccentAmber;
+        SurvivalCounterText->SetColorAndOpacity(FSlateColor(Accent));
+        SurvivalCounterLabel->SetColorAndOpacity(FSlateColor(Accent));
+        SurvivalCounterPanel->SetVisibility(ESlateVisibility::HitTestInvisible);
+        SurvivalCounterText->SetText(FText::FromString(FString::Printf(TEXT("%02d"), FMath::Max(0, RoundsRemaining))));
+    }
 }
 void UAWReplayAutopsyScreen::SetSpeed(float Speed)
 {

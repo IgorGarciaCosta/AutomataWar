@@ -75,6 +75,36 @@ void UAWHUDWidget::RunCaptureMode()
                 Button->OnClicked.Broadcast();
         ensure(GetCurrentScreen() == EAWScreen::Challenges);
     }
+    else if (CaptureMode.StartsWith(TEXT("Survival"), ESearchCase::IgnoreCase))
+    {
+        OnScreenAction(EAWUIAction::OpenChallenges);
+        if (ChallengeSelectionScreenWidget)
+            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(TEXT("ChallengeSurvivalButton"))))
+                Button->OnClicked.Broadcast();
+        if (ArenaSelectionScreenWidget)
+        {
+            ArenaSelectionScreenWidget->SelectSize(EAWArenaSize::Compact);
+            ArenaSelectionScreenWidget->SelectTheme(CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade :
+                CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic : EAWArenaTheme::Industrial);
+            if (UButton* Button = Cast<UButton>(ArenaSelectionScreenWidget->GetWidgetFromName(TEXT("ArenaStartButton"))))
+                Button->OnClicked.Broadcast();
+        }
+        if (CaptureMode.Contains(TEXT("RoundTwo")) || CaptureMode.Contains(TEXT("Win")))
+        {
+            const int32 Rounds = CaptureMode.Contains(TEXT("Win")) ? 5 : 1;
+            for (int32 Round = 0; Round < Rounds; ++Round)
+            {
+                if (AAWPlayerController* PC = Cast<AAWPlayerController>(GetOwningPlayer()))
+                    PC->SubmitCommands(0, {EAWCommand::Wait});
+                const AAWGameState* GS = GetWorld()->GetGameState<AAWGameState>();
+                if (!GS || GS->ResolvedRound.Outcome.bMatchEnded)
+                    break;
+                OnNextRound();
+            }
+            OnReplaySetSpeed(4.f);
+            ScreenshotDelay = CaptureMode.Contains(TEXT("Win")) ? 5.f : 2.f;
+        }
+    }
     else if (CaptureMode.StartsWith(TEXT("Evacuation"), ESearchCase::IgnoreCase))
     {
         OnScreenAction(EAWUIAction::OpenChallenges);

@@ -57,7 +57,8 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
         ShowScreen(EAWScreen::Challenges);
         break;
     case EAWUIAction::StartEvacuation:
-        PendingRule = EAWMatchRuleType::Evacuation;
+    case EAWUIAction::StartSurvival:
+        PendingRule = Action == EAWUIAction::StartSurvival ? EAWMatchRuleType::Survival : EAWMatchRuleType::Evacuation;
         bSinglePlayer = true;
         PendingDifficulty = EAWDifficulty::Normal;
         ShowScreen(EAWScreen::ArenaSelection);
@@ -82,7 +83,7 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
         }
         break;
     case EAWUIAction::BackToDifficulty:
-        ShowScreen(PendingRule == EAWMatchRuleType::Evacuation ? EAWScreen::Challenges : EAWScreen::Difficulty);
+        ShowScreen(PendingRule != EAWMatchRuleType::Classic ? EAWScreen::Challenges : EAWScreen::Difficulty);
         break;
     case EAWUIAction::LocalMatch:
         OnLocalMatch();
@@ -197,6 +198,8 @@ void UAWHUDWidget::OnStartMatch(EAWArenaSize ArenaSize)
     {
         if (PendingRule == EAWMatchRuleType::Evacuation)
             Sub->StartEvacuationMatch(ArenaSize, PendingTheme);
+        else if (PendingRule == EAWMatchRuleType::Survival)
+            Sub->StartSurvivalMatch(ArenaSize, PendingTheme);
         else if (bSinglePlayer)
             Sub->StartSinglePlayerMatch(PendingDifficulty, ArenaSize, PendingTheme);
         else

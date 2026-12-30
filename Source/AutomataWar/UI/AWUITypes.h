@@ -16,6 +16,8 @@ namespace AWUIAssets
     inline const TCHAR *MonoFontFile = TEXT("UI/Fonts/ShareTechMono-Regular.ttf");
     /** Project display font file, staged as loose content for Slate. */
     inline const TCHAR *DisplayFontFile = TEXT("UI/Fonts/Oxanium-SemiBold.ttf");
+    /** Licensed seven-segment LCD font used by the Survival counter. */
+    inline const TCHAR *DigitalFontFile = TEXT("UI/Fonts/DSEG7Classic-Regular.ttf");
     /** Optional imported project font asset path. */
     inline const TCHAR *MonoFontPath = TEXT("/Game/UI/Fonts/F_AWMono.F_AWMono");
     /** Engine fallback monospace font. */
@@ -31,6 +33,7 @@ namespace AWUIFonts
     AUTOMATAWAR_API FSlateFontInfo Mono(int32 Size);
     /** Return Oxanium SemiBold at the requested point size. */
     AUTOMATAWAR_API FSlateFontInfo Display(int32 Size);
+    AUTOMATAWAR_API FSlateFontInfo Digital(int32 Size);
 }
 
 /** Color palette for the sci-fi tool aesthetic. */

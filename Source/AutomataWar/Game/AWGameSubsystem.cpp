@@ -57,6 +57,15 @@ void UAWGameSubsystem::StartEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaThem
         OnError.Broadcast(TEXT("Evacuation requires the Automata War arena."));
 }
 
+void UAWGameSubsystem::StartSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+    if (AAWGameMode* GM = World ? World->GetAuthGameMode<AAWGameMode>() : nullptr)
+        GM->BeginSurvivalMatch(ArenaSize, Theme);
+    else
+        OnError.Broadcast(TEXT("Survival requires the Automata War arena."));
+}
+
 void UAWGameSubsystem::NextRound()
 {
     UWorld *World = GetGameInstance()->GetWorld();

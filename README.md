@@ -65,15 +65,21 @@ A fixed perspective camera frames the board at a -60-degree pitch and renders to
 
 Pickup state is canonical and included in replay inputs. Timed effects count the collection round as their first active round.
 
-The AW-80 terminal UI uses Oxanium for headings and Share Tech Mono for telemetry. The contextual synthwave soundtrack by Newc42 (CC0) crossfades between menus, planning, combat and replay. Terminal ambience and UI sound effects remain independent of the music.
+The AW-80 terminal UI uses Oxanium for headings, Share Tech Mono for telemetry, and DSEG7 Classic for the Survival counter (SIL OFL 1.1). The contextual synthwave soundtrack by Newc42 (CC0) crossfades between menus, planning, combat and replay. Terminal ambience and UI sound effects remain independent of the music.
 
 Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchResultMessage`. Local multiplayer displays one result popup for each player's viewpoint.
+
+## Challenges
+
+- **Evacuation:** reach the extraction tile before running out of AP or health.
+- **Survival:** stay alive for five complete rounds against the existing AI. Running out of AP does not end the challenge; waiting remains available.
+- Recovery and Efficiency are menu previews.
 
 ## Replays
 
 A replay stores the two command arrays, round starter, initial round state and effects, a 64-bit seed, arena theme, format version, ruleset hash and CRC-32. It does not store playback snapshots, transforms, animation, or video; playback re-simulates the commands from the recorded initial state.
 
-Each player's queue is limited to 256 commands. Replay format v10 preserves the visual theme; v9 files default to Industrial. The ruleset hash and checksum detect incompatible or corrupted data.
+Each player's queue is limited to 256 commands. Replay format v12 preserves challenge round progress; v11 stores match rules and extraction coordinates, v10 preserves the visual theme, and v9 defaults to Industrial. The ruleset hash and checksum detect incompatible or corrupted data.
 
 ## Architecture
 

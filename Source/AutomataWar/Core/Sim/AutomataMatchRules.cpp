@@ -139,15 +139,48 @@ namespace Automata
                 }
             }
         };
+        class FSurvivalRules final : public IMatchRules
+        {
+        public:
+            bool ShouldStop(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig&) const override
+            {
+                return R[0].hp <= 0;
+            }
+
+            void Evaluate(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig& Rules, MatchResult& Result) const override
+            {
+                // Death takes precedence over survival on the final round.
+                // AP exhaustion or destroying the opponent does not decide this mission.
+                if (R[0].hp <= 0)
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot1Wins;
+                    Result.endReason = EAWMatchEndReason::Health;
+                }
+                else if (Rules.RemainingRounds <= 1)
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot0Wins;
+                    Result.endReason = EAWMatchEndReason::Survival;
+                }
+            }
+
+            void AdvanceRound(FAWMatchRuleConfig& Rules) const override
+            {
+                Rules.RemainingRounds = FMath::Max(0, Rules.RemainingRounds - 1);
+            }
+        };
     }
 
     const IMatchRules& GetMatchRules(EAWMatchRuleType Type)
     {
         static const FClassicRules Classic;
         static const FEvacuationRules Evacuation;
+        static const FSurvivalRules Survival;
         switch (Type)
         {
         case EAWMatchRuleType::Evacuation: return Evacuation;
+        case EAWMatchRuleType::Survival: return Survival;
         default: return Classic;
         }
     }

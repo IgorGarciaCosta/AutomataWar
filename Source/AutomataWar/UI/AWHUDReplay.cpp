@@ -77,6 +77,7 @@ bool UAWHUDWidget::InitializeReplay(const FAWResolvedRound &Round)
     bExtractionAnimationPlayed = false;
     bExtractionAnimationPending = false;
 
+    ReplayArenaTheme = Round.ArenaTheme;
     ReplayController = MakeUnique<Automata::FAWReplayController>();
     if (!ReplayController->Initialize(MakeReplayData(Round)))
         return false;
@@ -104,7 +105,16 @@ void UAWHUDWidget::UpdateReplayUI()
         return;
 
     if (ReplayAutopsyScreenWidget)
+    {
         ReplayAutopsyScreenWidget->SetTelemetry(ReplaySpeed, ReplayController->GetCurrentStep(), ReplayController->GetTotalSteps(), bReplayPlaying);
+        const auto& Rules = ReplayController->GetConfig().rules;
+        if (Rules.Type == EAWMatchRuleType::Survival)
+        {
+            const bool bCompleted = ReplayController->GetCurrentStep() >= ReplayController->GetTotalSteps() - 1
+                && ReplayController->GetResult().finalHP[0] > 0;
+            ReplayAutopsyScreenWidget->SetSurvivalCounter(Rules.RemainingRounds - (bCompleted ? 1 : 0), ReplayArenaTheme);
+        }
+    }
 
     const auto &Snap = ReplayController->GetCurrentSnapshot();
     AAWArenaRenderer *Renderer = FindOrSpawnRenderer();

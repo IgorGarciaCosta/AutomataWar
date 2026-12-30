@@ -39,6 +39,7 @@ namespace Automata
      *   [N+2..M] commandsB bytes
      *   [M]      arena theme (v10+; v9 defaults to Industrial)
      *   [M+1..3] match rule type and extraction coordinates (v11+)
+     *   [M+4]    remaining survival rounds (v12+)
      *   [...]    CRC-32 of all preceding bytes
      */
     struct ReplayData

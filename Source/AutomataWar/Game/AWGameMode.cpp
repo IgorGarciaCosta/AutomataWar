@@ -80,6 +80,13 @@ void AAWGameMode::BeginEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme The
                           true, EAWMatchRuleType::Evacuation);
 }
 
+void AAWGameMode::BeginSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    const UAWChallengeDefinition* Definition = LoadObject<UAWChallengeDefinition>(nullptr, TEXT("/Game/Data/DA_Survival.DA_Survival"));
+    BeginConfiguredMatch(Definition ? Definition->OpponentDifficulty : EAWDifficulty::Normal, ArenaSize, Theme,
+                          true, EAWMatchRuleType::Survival);
+}
+
 void AAWGameMode::BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme,
                                        bool bSolo, EAWMatchRuleType RuleType)
 {
@@ -112,6 +119,11 @@ void AAWGameMode::BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize Ar
     PersistentRoundState = ArenaGenerator.GetFinalState();
     FAWMatchRuleConfig Rules;
     Rules.Type = RuleType;
+    if (RuleType == EAWMatchRuleType::Survival)
+    {
+        const UAWChallengeDefinition* Definition = LoadObject<UAWChallengeDefinition>(nullptr, TEXT("/Game/Data/DA_Survival.DA_Survival"));
+        Rules.RemainingRounds = Definition ? FMath::Clamp(Definition->SurvivalRounds, 1, 255) : 5;
+    }
     const Automata::IMatchRules& Strategy = Automata::GetMatchRules(RuleType);
     int32 StartingAP0 = Strategy.StartingAP(0, GetStartingActionPoints(Difficulty));
     if (RuleType == EAWMatchRuleType::Evacuation)
@@ -412,6 +424,7 @@ void AAWGameMode::AdvanceToNextRound()
     NextRound.RoundNumber = GS->ResolvedRound.RoundNumber + 1;
     NextRound.ArenaTheme = GS->ResolvedRound.ArenaTheme;
     NextRound.Rules = GS->ResolvedRound.Rules;
+    Automata::GetMatchRules(NextRound.Rules.Type).AdvanceRound(NextRound.Rules);
     NextRound.StartingSlot = ChooseRoundStartingSlot(
         NextRound.RoundNumber, GS->GetActionPoints(0), GS->GetActionPoints(1), FMath::RandRange(0, 1));
     NextRound.Seed = static_cast<int64>(MatchArenaSeed);

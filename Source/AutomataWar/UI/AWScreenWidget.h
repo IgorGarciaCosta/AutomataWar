@@ -12,6 +12,8 @@
 
 class UAWSimulationDockWidget;
 class UAWTypewriterTextBlock;
+class UBorder;
+class UHorizontalBox;
 class UButton;
 class UComboBoxString;
 class UEditableTextBox;
@@ -63,7 +65,8 @@ enum class EAWUIAction : uint8
     ReplayExport,
     ReplayImport,
     OpenChallenges,
-    StartEvacuation
+    StartEvacuation,
+    StartSurvival
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FAWUIActionEvent, EAWUIAction);
@@ -472,6 +475,8 @@ public:
     void SetProgrammingPlayerStats(int32 PlayerIndex, int32 Health, int32 ActionPoints);
     /** Toggle player two between local editing and AI read-only presentation. */
     void SetSinglePlayerMode(bool bSinglePlayer);
+    /** Show mission progress in a seven-segment overlay on the arena feed. */
+    void SetSurvivalCounter(int32 RoundsRemaining, EAWArenaTheme Theme);
     void SetSpeed(float Speed);
     void SetTelemetry(float Speed, int32 Step, int32 Total, bool bPlaying);
     void SetCombatantData(int32 PlayerIndex, const TArray<EAWCommand> &Commands, int32 CurrentCommand, const FString &Details);
@@ -537,6 +542,18 @@ private:
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UImage> ReplayArenaFeed;
+
+    /** Create the counter once, independently of the board render target. */
+    void CreateSurvivalCounter();
+
+    UPROPERTY(Transient)
+    TObjectPtr<UHorizontalBox> SurvivalCounterPanel;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> SurvivalCounterText;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> SurvivalCounterLabel;
 };
 
 /** Saved replay selection and import/export controls. */

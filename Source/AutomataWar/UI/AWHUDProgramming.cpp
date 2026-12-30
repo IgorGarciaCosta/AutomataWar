@@ -29,6 +29,7 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
     {
     case EAWMatchPhase::Programming:
         bReplayPlaying = false;
+        ReplayController.Reset();
         bMatchResultPending = false;
         bExtractionAnimationPending = false;
         bExtractionAnimationPlayed = false;
@@ -45,6 +46,9 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
                 ReplayAutopsyScreenWidget->SetSinglePlayerMode(bSinglePlayer);
             }
             ReplayAutopsyScreenWidget->SetProgrammingMode(true, false);
+            if (const AAWGameState* GS = GetWorld()->GetGameState<AAWGameState>())
+                if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Survival)
+                    ReplayAutopsyScreenWidget->SetSurvivalCounter(GS->ResolvedRound.Rules.RemainingRounds, GS->ResolvedRound.ArenaTheme);
         }
         InitializePlanningArenaFromGameState();
         ShowScreen(EAWScreen::ReplayAutopsy);
@@ -60,6 +64,9 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
         if (ReplayAutopsyScreenWidget)
         {
             ReplayAutopsyScreenWidget->SetProgrammingMode(false, false);
+            if (const AAWGameState* GS = GetWorld()->GetGameState<AAWGameState>())
+                if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Survival)
+                    ReplayAutopsyScreenWidget->SetSurvivalCounter(GS->ResolvedRound.Rules.RemainingRounds, GS->ResolvedRound.ArenaTheme);
             if (AAWGameState *GS = GetWorld()->GetGameState<AAWGameState>())
             {
                 const std::array<int32, 2> Health = GetRoundInitialHealth(GS->ResolvedRound);
@@ -102,7 +109,7 @@ void UAWHUDWidget::OnResolvedRoundChanged()
 
     InitializeReplayFromGameState();
     bMatchResultPending = GS->ResolvedRound.Outcome.bMatchEnded;
-    if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Evacuation)
+    if (GS->ResolvedRound.Rules.Type != EAWMatchRuleType::Classic)
     {
         OnReplaySetSpeed(0.5f);
         OnReplayPlay();
@@ -113,6 +120,8 @@ void UAWHUDWidget::OnResolvedRoundChanged()
             GS->Phase, GS->ResolvedRound.Outcome,
             GS->ResolvedRound.Commands0, GS->ResolvedRound.Commands1);
         ReplayAutopsyScreenWidget->SetProgrammingMode(false, bCanAdvanceRound);
+        if (GS->ResolvedRound.Rules.Type == EAWMatchRuleType::Survival)
+            ReplayAutopsyScreenWidget->SetSurvivalCounter(GS->ResolvedRound.Rules.RemainingRounds, GS->ResolvedRound.ArenaTheme);
     }
 }
 
