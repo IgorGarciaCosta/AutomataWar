@@ -6,9 +6,9 @@
 
 namespace
 {
-    const TCHAR* Names[] = {TEXT("ChallengeEvacuationButton"), TEXT("ChallengeRecoveryButton"),
+    const TCHAR* ChallengeButtonNames[] = {TEXT("ChallengeEvacuationButton"), TEXT("ChallengeRecoveryButton"),
         TEXT("ChallengeSurvivalButton"), TEXT("ChallengeEfficiencyButton")};
-    const TCHAR* Titles[] = {TEXT("EVACUATION"), TEXT("RECOVERY"), TEXT("SURVIVAL"), TEXT("EFFICIENCY")};
+    const TCHAR* ChallengeTitles[] = {TEXT("EVACUATION"), TEXT("RECOVERY"), TEXT("SURVIVAL"), TEXT("EFFICIENCY")};
 }
 
 void UAWChallengeSelectionScreen::NativeConstruct()
@@ -25,10 +25,10 @@ void UAWChallengeSelectionScreen::NativeConstruct()
 void UAWChallengeSelectionScreen::SelectChallenge(int32 Index)
 {
     using namespace AWUIColors;
-    SelectedChallenge = Index >= 0 && Index < UE_ARRAY_COUNT(Names) ? Index : INDEX_NONE;
-    for (int32 I = 0; I < UE_ARRAY_COUNT(Names); ++I)
+    SelectedChallenge = Index >= 0 && Index < UE_ARRAY_COUNT(ChallengeButtonNames) ? Index : INDEX_NONE;
+    for (int32 I = 0; I < UE_ARRAY_COUNT(ChallengeButtonNames); ++I)
     {
-        if (UButton* Button = Cast<UButton>(GetWidgetFromName(Names[I])))
+        if (UButton* Button = Cast<UButton>(GetWidgetFromName(ChallengeButtonNames[I])))
         {
             const bool bSelected = I == SelectedChallenge;
             FButtonStyle Style = Button->GetStyle();
@@ -40,7 +40,7 @@ void UAWChallengeSelectionScreen::SelectChallenge(int32 Index)
     if (UTextBlock* Status = Cast<UTextBlock>(GetWidgetFromName(TEXT("ChallengeSelectionStatus"))))
     {
         const FString Message = SelectedChallenge == INDEX_NONE ? FString(TEXT("SELECT A CHALLENGE TYPE")) :
-            FString::Printf(TEXT("SELECTED // %s"), Titles[SelectedChallenge]);
+            FString::Printf(TEXT("SELECTED // %s"), ChallengeTitles[SelectedChallenge]);
         Status->SetText(FText::FromString(Message));
     }
 }

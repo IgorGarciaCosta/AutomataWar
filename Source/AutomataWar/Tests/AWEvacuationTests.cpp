@@ -5,10 +5,10 @@
 
 using namespace Automata;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvacuationRules, "AutomataWar.Core.Challenges.Evacuation",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAWEvacuationRulesTest, "AutomataWar.Core.Challenges.Evacuation",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-bool FEvacuationRules::RunTest(const FString&)
+bool FAWEvacuationRulesTest::RunTest(const FString&)
 {
     SimConfig C;
     C.gridWidth = C.gridHeight = 8;

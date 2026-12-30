@@ -231,6 +231,46 @@ bool FAITacticalPlanning::RunTest(const FString &Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAISurvivalBehavior, "AutomataWar.Game.AI.SurvivalBehavior",
+                                 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FAISurvivalBehavior::RunTest(const FString &Parameters)
+{
+    // Place an attractive pickup away from the player, with insufficient AP to pursue both goals.
+    Automata::SimConfig Classic = MakeAIConfig(9, 9, 30);
+    Classic.initialState.robotX = {2, 6};
+    Classic.initialState.robotY = {1, 6};
+    Classic.initialState.robotFacing[1] = Automata::Dir::East;
+    Classic.initialState.robotCannonFacing[1] = Automata::Dir::East;
+    const size_t Pickup = static_cast<size_t>(6 * Classic.gridWidth + 7);
+    Classic.initialState.grid[Pickup] = Automata::CellType::ActionPointItem;
+    Classic.initialState.actionPointItemValues[Pickup] = Automata::ActionPointItemMaxValue;
+    Automata::SimConfig Survival = Classic;
+    Survival.rules.Type = EAWMatchRuleType::Survival;
+    Survival.rules.RemainingRounds = 5;
+
+    const auto ClassicPlan = AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 41, Classic);
+    const auto SurvivalPlan = AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 41, Survival);
+    Automata::Simulation ClassicProjection, SurvivalProjection;
+    ProjectAIPlan(Classic, ClassicPlan, ClassicProjection);
+    ProjectAIPlan(Survival, SurvivalPlan, SurvivalProjection);
+    const auto Distance = [](const Automata::RoundState& State)
+    {
+        return FMath::Abs(State.robotX[1] - State.robotX[0]) +
+               FMath::Abs(State.robotY[1] - State.robotY[0]);
+    };
+    const int32 ClassicDistance = Distance(ClassicProjection.GetFinalState());
+    const int32 SurvivalDistance = Distance(SurvivalProjection.GetFinalState());
+    AddInfo(FString::Printf(TEXT("Distance after round: Classic=%d, Survival=%d"), ClassicDistance, SurvivalDistance));
+    TestTrue(TEXT("Survival pursues the player more directly than Classic"), SurvivalDistance < ClassicDistance);
+    TestTrue(TEXT("Survival queue respects AP"), GetProgramActionPointCost(SurvivalPlan) <= 30);
+    TestTrue(TEXT("Survival is deterministic"),
+             SurvivalPlan == AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 41, Survival));
+    TestTrue(TEXT("Classic remains deterministic after using Survival"),
+             ClassicPlan == AutomataAI::GenerateCommandQueue(EAWDifficulty::Normal, 41, Classic));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSubmissionStateFlow, "AutomataWar.Game.Submission.StateFlow",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

@@ -10,7 +10,7 @@ Unreal-facing match orchestration layer:
 - **AWGameSubsystem**: Persistent API for local match setup, LAN sessions, and replay CRUD.
 - **AWReplayService**: Disk-backed replay save/load/list/delete/import/export with filename sanitization.
 
-Single-player planning lives under `Source/AutomataWar/AI`. The stateless planner never mutates match state; `AAWGameMode` submits its queue through `HandleSubmission` after slot 0 submits.
+Single-player planning lives under `Source/AutomataWar/AI`. The stateless planner never mutates match state. `IAIBehaviorStrategy` selects the ranking policy from the match rules: Classic preserves its existing order, while Survival prioritizes pursuit over pickup detours without changing the shared beam search; `AAWGameMode` submits its queue through `HandleSubmission` after slot 0 submits.
 
 ## Challenge rules
 

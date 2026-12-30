@@ -142,10 +142,53 @@ namespace
         return Hash;
     }
 
-    /** Compare scores lexicographically from match outcome down to deterministic tie-break. */
-    bool IsBetter(const FPlanScore &Left, const FPlanScore &Right)
+    /** Each mode decides how to rank projected plans; the search and simulation stay shared. */
+    class IAIBehaviorStrategy
     {
-        return Left.Rank() > Right.Rank();
+    public:
+        virtual ~IAIBehaviorStrategy() = default;
+        virtual bool IsBetter(const FPlanScore& Left, const FPlanScore& Right) const = 0;
+    };
+
+    class FClassicAIBehavior final : public IAIBehaviorStrategy
+    {
+    public:
+        bool IsBetter(const FPlanScore& Left, const FPlanScore& Right) const override
+        {
+            return Left.Rank() > Right.Rank();
+        }
+    };
+
+    class FSurvivalAIBehavior final : public IAIBehaviorStrategy
+    {
+        static auto Rank(const FPlanScore& Score)
+        {
+            // Survival rewards direct pursuit over detours for pickups. A useful attack
+            // still comes first, so the opponent won't ignore a good opportunity to close the match.
+            return std::make_tuple(
+                Score.OutcomeRank, Score.DamageDealt, Score.DistanceGain,
+                Score.bHasLineOfFire, Score.bFacesProgress, -Score.WastedActions,
+                Score.PickupsCollected, Score.ActionPointsCollected,
+                Score.bDefendedWhileThreatened, Score.RemainingActionPoints,
+                -Score.CommandCount, Score.TieBreak);
+        }
+
+    public:
+        bool IsBetter(const FPlanScore& Left, const FPlanScore& Right) const override
+        {
+            return Rank(Left) > Rank(Right);
+        }
+    };
+
+    const IAIBehaviorStrategy& GetAIBehaviorStrategy(EAWMatchRuleType RuleType)
+    {
+        static const FClassicAIBehavior Classic;
+        static const FSurvivalAIBehavior Survival;
+        switch (RuleType)
+        {
+        case EAWMatchRuleType::Survival: return Survival;
+        default: return Classic;
+        }
     }
 
     /** Rank the projected terminal state while preserving AP for a future paid action. */
@@ -244,7 +287,7 @@ namespace
 
     /** Execute the bounded beam search and return its highest-ranked affordable plan. */
     FPlanCandidate FindBestPlan(const FPlannerSettings &Settings, int32 Seed,
-                                const Automata::SimConfig &Config)
+                                const Automata::SimConfig &Config, const IAIBehaviorStrategy& Behavior)
     {
         const int32 AvailableActionPoints = FMath::Max(0, Config.initialActionPoints[1]);
         const int32 MaxDepth = FMath::Min3(
@@ -270,14 +313,14 @@ namespace
                     Next.Commands.Add(Command);
                     Next.Cost += CommandCost;
                     EvaluateCandidate(Next, Config, Seed);
-                    if (IsBetter(Next.Score, Best.Score))
+                    if (Behavior.IsBetter(Next.Score, Best.Score))
                         Best = Next;
                     Expanded.Add(MoveTemp(Next));
                 }
             }
 
-            Expanded.Sort([](const FPlanCandidate &Left, const FPlanCandidate &Right)
-                          { return IsBetter(Left.Score, Right.Score); });
+            Expanded.Sort([&Behavior](const FPlanCandidate &Left, const FPlanCandidate &Right)
+                          { return Behavior.IsBetter(Left.Score, Right.Score); });
             if (Expanded.Num() > Settings.BeamWidth)
                 Expanded.SetNum(Settings.BeamWidth);
             Beam = MoveTemp(Expanded);
@@ -292,6 +335,7 @@ TArray<EAWCommand> AutomataAI::GenerateCommandQueue(
     if (!IsValidPlanningContext(Config) || Config.initialActionPoints[1] <= 0)
         return {EAWCommand::Wait};
 
-    FPlanCandidate Best = FindBestPlan(GetPlannerSettings(Difficulty), Seed, Config);
+    const IAIBehaviorStrategy& Behavior = GetAIBehaviorStrategy(Config.rules.Type);
+    FPlanCandidate Best = FindBestPlan(GetPlannerSettings(Difficulty), Seed, Config, Behavior);
     return Best.Commands.IsEmpty() ? TArray<EAWCommand>{EAWCommand::Wait} : MoveTemp(Best.Commands);
 }
