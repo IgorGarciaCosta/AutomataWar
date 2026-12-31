@@ -75,6 +75,22 @@ void UAWHUDWidget::RunCaptureMode()
                 Button->OnClicked.Broadcast();
         ensure(GetCurrentScreen() == EAWScreen::Challenges);
     }
+    else if (CaptureMode.StartsWith(TEXT("Efficiency"), ESearchCase::IgnoreCase))
+    {
+        OnScreenAction(EAWUIAction::OpenChallenges);
+        const TCHAR* Name = TEXT("ChallengeEfficiencyButton");
+        if (ChallengeSelectionScreenWidget)
+            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(Name)))
+                Button->OnClicked.Broadcast();
+        if (ArenaSelectionScreenWidget)
+        {
+            ArenaSelectionScreenWidget->SelectSize(EAWArenaSize::Compact);
+            ArenaSelectionScreenWidget->SelectTheme(CaptureMode.Contains(TEXT("Arcade")) ? EAWArenaTheme::Arcade :
+                CaptureMode.Contains(TEXT("Holographic")) ? EAWArenaTheme::Holographic : EAWArenaTheme::Industrial);
+            if (UButton* Button = Cast<UButton>(ArenaSelectionScreenWidget->GetWidgetFromName(TEXT("ArenaStartButton"))))
+                Button->OnClicked.Broadcast();
+        }
+    }
     else if (CaptureMode.StartsWith(TEXT("Survival"), ESearchCase::IgnoreCase))
     {
         OnScreenAction(EAWUIAction::OpenChallenges);
@@ -105,11 +121,14 @@ void UAWHUDWidget::RunCaptureMode()
             ScreenshotDelay = CaptureMode.Contains(TEXT("Win")) ? 5.f : 2.f;
         }
     }
-    else if (CaptureMode.StartsWith(TEXT("Evacuation"), ESearchCase::IgnoreCase))
+    else if (CaptureMode.StartsWith(TEXT("Evacuation"), ESearchCase::IgnoreCase) ||
+             CaptureMode.StartsWith(TEXT("Recovery"), ESearchCase::IgnoreCase))
     {
         OnScreenAction(EAWUIAction::OpenChallenges);
+        const bool bRecovery = CaptureMode.StartsWith(TEXT("Recovery"), ESearchCase::IgnoreCase);
+        const TCHAR* Name = bRecovery ? TEXT("ChallengeRecoveryButton") : TEXT("ChallengeEvacuationButton");
         if (ChallengeSelectionScreenWidget)
-            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(TEXT("ChallengeEvacuationButton"))))
+            if (UButton* Button = Cast<UButton>(ChallengeSelectionScreenWidget->GetWidgetFromName(Name)))
                 Button->OnClicked.Broadcast();
         if (ArenaSelectionScreenWidget)
         {
@@ -170,6 +189,7 @@ void UAWHUDWidget::RunCaptureMode()
                         PC->SubmitCommands(0, Commands);
                     OnReplaySetSpeed(4.f);
                     ScreenshotDelay = Commands.Num()/40.f + (CaptureMode.Contains(TEXT("Win")) ? 3.7f : 0.95f);
+                    if (bRecovery && CaptureMode.Contains(TEXT("Win"))) ScreenshotDelay = Commands.Num()/40.f + 2.f;
                 }
             }
         }

@@ -24,6 +24,7 @@ class UAWCombatEffectsComponent;
 class UAWPlanProjectionComponent;
 class UAWArenaSceneryComponent;
 class UAWExtractionPresentationComponent;
+class UAWRecoveryPresentationComponent;
 
 /**
  * @brief Presentation-only arena actor: grid floor, cover, projectile bolts,
@@ -144,6 +145,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
     TObjectPtr<UAWExtractionPresentationComponent> ExtractionPresentation;
+
+    UPROPERTY(VisibleAnywhere, Category = "Arena|Presentation")
+    TObjectPtr<UAWRecoveryPresentationComponent> RecoveryPresentation;
 
     /** Tank instances authored directly in the arena level. */
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Arena|Actors")

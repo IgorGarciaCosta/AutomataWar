@@ -58,7 +58,15 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
         break;
     case EAWUIAction::StartEvacuation:
     case EAWUIAction::StartSurvival:
-        PendingRule = Action == EAWUIAction::StartSurvival ? EAWMatchRuleType::Survival : EAWMatchRuleType::Evacuation;
+    case EAWUIAction::StartRecovery:
+    case EAWUIAction::StartEfficiency:
+        switch (Action)
+        {
+        case EAWUIAction::StartSurvival: PendingRule = EAWMatchRuleType::Survival; break;
+        case EAWUIAction::StartRecovery: PendingRule = EAWMatchRuleType::Recovery; break;
+        case EAWUIAction::StartEfficiency: PendingRule = EAWMatchRuleType::Efficiency; break;
+        default: PendingRule = EAWMatchRuleType::Evacuation; break;
+        }
         bSinglePlayer = true;
         PendingDifficulty = EAWDifficulty::Normal;
         ShowScreen(EAWScreen::ArenaSelection);
@@ -200,6 +208,10 @@ void UAWHUDWidget::OnStartMatch(EAWArenaSize ArenaSize)
             Sub->StartEvacuationMatch(ArenaSize, PendingTheme);
         else if (PendingRule == EAWMatchRuleType::Survival)
             Sub->StartSurvivalMatch(ArenaSize, PendingTheme);
+        else if (PendingRule == EAWMatchRuleType::Recovery)
+            Sub->StartRecoveryMatch(ArenaSize, PendingTheme);
+        else if (PendingRule == EAWMatchRuleType::Efficiency)
+            Sub->StartEfficiencyMatch(ArenaSize, PendingTheme);
         else if (bSinglePlayer)
             Sub->StartSinglePlayerMatch(PendingDifficulty, ArenaSize, PendingTheme);
         else

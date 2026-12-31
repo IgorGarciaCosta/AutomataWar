@@ -49,7 +49,7 @@ namespace Automata
                 return Slot == 0 ? StandardAP * 4 / 5 : StandardAP;
             }
 
-            bool PrepareArena(RoundState& State, FAWMatchRuleConfig& Rules, int32 PlayerAP) const override
+            bool PrepareArena(RoundState& State, FAWMatchRuleConfig& Rules, int32 PlayerAP, uint64 Seed) const override
             {
                 const int32 Width = State.gridWidth, Height = State.gridHeight;
                 if (Width < 3 || Height < 3 || State.grid.size() != size_t(Width * Height))
@@ -139,6 +139,113 @@ namespace Automata
                 }
             }
         };
+        class FRecoveryRules final : public IMatchRules
+        {
+        public:
+            bool PrepareArena(RoundState& State, FAWMatchRuleConfig& Rules, int32 PlayerAP, uint64 Seed) const override
+            {
+                const int32 Width = State.gridWidth, Height = State.gridHeight;
+                if (Width < 3 || Height < 3 || State.grid.size() != size_t(Width * Height))
+                    return false;
+                const int32 Start = State.robotY[0] * Width + State.robotX[0];
+                const int32 Opponent = State.robotY[1] * Width + State.robotX[1];
+                const int32 MinDistance = FMath::Max(4, FMath::Min(Width, Height) / 4);
+                const int32 MaxDistance = PlayerAP * 3 / 4 / (MoveActionPointCost + TurnActionPointCost);
+                TArray<int32> Queue{Start}, Candidates;
+                TArray<int32> Distance;
+                Distance.Init(INDEX_NONE, Width * Height);
+                Distance[Start] = 0;
+                // Restrict the seeded selection to reachable, unoccupied cells with a meaningful journey.
+                for (int32 Cursor = 0; Cursor < Queue.Num(); ++Cursor)
+                {
+                    const int32 Current = Queue[Cursor];
+                    const int32 X = Current % Width, Y = Current / Width;
+                    if (FMath::Abs(X - State.robotX[0]) + FMath::Abs(Y - State.robotY[0]) >= MinDistance &&
+                        State.grid[Current] == CellType::Empty)
+                        Candidates.Add(Current);
+                    if (Distance[Current] >= MaxDistance)
+                        continue;
+                    for (int32 Dir = 0; Dir < 4; ++Dir)
+                    {
+                        const int32 NX = X + DirDX[Dir], NY = Y + DirDY[Dir];
+                        if (NX < 0 || NX >= Width || NY < 0 || NY >= Height)
+                            continue;
+                        const int32 Next = NY * Width + NX;
+                        if (Next == Opponent || Distance[Next] != INDEX_NONE ||
+                            State.grid[Next] == CellType::Wall || State.grid[Next] == CellType::Cover)
+                            continue;
+                        Distance[Next] = Distance[Current] + 1;
+                        Queue.Add(Next);
+                    }
+                }
+                if (Candidates.IsEmpty())
+                    return false;
+                FRandomStream Random(static_cast<int32>(Seed ^ (Seed >> 32)));
+                const int32 Target = Candidates[Random.RandRange(0, Candidates.Num() - 1)];
+                Rules.ExtractionX = Target % Width;
+                Rules.ExtractionY = Target / Width;
+                return true;
+            }
+
+            bool ReachedObjective(const RobotState& Robot, int32 Slot, const FAWMatchRuleConfig& Rules) const override
+            {
+                return Slot == 0 && Robot.hp > 0 && Robot.x == Rules.ExtractionX && Robot.y == Rules.ExtractionY;
+            }
+
+            bool ShouldStop(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig& Rules) const override
+            {
+                return R[0].hp <= 0 || ReachedObjective(R[0], 0, Rules);
+            }
+
+            void Evaluate(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig& Rules, MatchResult& Result) const override
+            {
+                if (R[0].hp <= 0)
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot1Wins;
+                    Result.endReason = EAWMatchEndReason::Health;
+                }
+                else if (ReachedObjective(R[0], 0, Rules))
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot0Wins;
+                    Result.endReason = EAWMatchEndReason::Recovery;
+                }
+                else if (R[0].actionPoints < GetMinimumPositiveActionPointCost())
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot1Wins;
+                    Result.endReason = EAWMatchEndReason::ActionPoints;
+                }
+            }
+        };
+
+        class FEfficiencyRules final : public IMatchRules
+        {
+        public:
+            bool ShouldStop(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig&) const override
+            {
+                return R[0].hp <= 0 || R[1].hp <= 0;
+            }
+
+            void Evaluate(const std::array<RobotState, 2>& R, const FAWMatchRuleConfig&, MatchResult& Result) const override
+            {
+                // The opponent running out of AP is not a victory in this challenge.
+                if (R[0].hp <= 0 || R[1].hp <= 0)
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = R[0].hp <= 0 ? MatchOutcome::Robot1Wins : MatchOutcome::Robot0Wins;
+                    Result.endReason = EAWMatchEndReason::Health;
+                }
+                else if (R[0].actionPoints < GetMinimumPositiveActionPointCost())
+                {
+                    Result.bMatchEnded = true;
+                    Result.outcome = MatchOutcome::Robot1Wins;
+                    Result.endReason = EAWMatchEndReason::ActionPoints;
+                }
+            }
+        };
+
         class FSurvivalRules final : public IMatchRules
         {
         public:
@@ -177,10 +284,14 @@ namespace Automata
         static const FClassicRules Classic;
         static const FEvacuationRules Evacuation;
         static const FSurvivalRules Survival;
+        static const FRecoveryRules Recovery;
+        static const FEfficiencyRules Efficiency;
         switch (Type)
         {
         case EAWMatchRuleType::Evacuation: return Evacuation;
         case EAWMatchRuleType::Survival: return Survival;
+        case EAWMatchRuleType::Recovery: return Recovery;
+        case EAWMatchRuleType::Efficiency: return Efficiency;
         default: return Classic;
         }
     }

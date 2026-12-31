@@ -56,6 +56,10 @@ void UAWHUDWidget::OnPhaseChanged(EAWMatchPhase NewPhase)
             if (State->ResolvedRound.Rules.Type == EAWMatchRuleType::Evacuation)
                 SetStatus(FString::Printf(TEXT("EVACUATION // REACH %02d:%02d BEFORE AP RUNS OUT"),
                     State->ResolvedRound.Rules.ExtractionX, State->ResolvedRound.Rules.ExtractionY));
+            else if (State->ResolvedRound.Rules.Type == EAWMatchRuleType::Recovery)
+                SetStatus(TEXT("RECOVERY // RETRIEVE THE ARTIFACT"));
+            else if (State->ResolvedRound.Rules.Type == EAWMatchRuleType::Efficiency)
+                SetStatus(TEXT("EFFICIENCY // DEFEAT THE OPPONENT | CONSERVE AP"));
         break;
     case EAWMatchPhase::Simulation:
         if (UAWPlanVisualizationSubsystem *PlanVisualization = GetPlanVisualizationSubsystem())

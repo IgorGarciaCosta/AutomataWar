@@ -66,6 +66,24 @@ void UAWGameSubsystem::StartSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme 
         OnError.Broadcast(TEXT("Survival requires the Automata War arena."));
 }
 
+void UAWGameSubsystem::StartRecoveryMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+    if (AAWGameMode* GM = World ? World->GetAuthGameMode<AAWGameMode>() : nullptr)
+        GM->BeginRecoveryMatch(ArenaSize, Theme);
+    else
+        OnError.Broadcast(TEXT("Recovery requires the Automata War arena."));
+}
+
+void UAWGameSubsystem::StartEfficiencyMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+    if (AAWGameMode* GM = World ? World->GetAuthGameMode<AAWGameMode>() : nullptr)
+        GM->BeginEfficiencyMatch(ArenaSize, Theme);
+    else
+        OnError.Broadcast(TEXT("Efficiency requires the Automata War arena."));
+}
+
 void UAWGameSubsystem::NextRound()
 {
     UWorld *World = GetGameInstance()->GetWorld();

@@ -42,6 +42,8 @@ public:
 
     void StartEvacuationMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
     void StartSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
+    void StartEfficiencyMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
+    void StartRecoveryMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme);
 
     /** Advance to next round (local or host). */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Match")

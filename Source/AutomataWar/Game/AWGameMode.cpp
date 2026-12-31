@@ -87,6 +87,16 @@ void AAWGameMode::BeginSurvivalMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme
                           true, EAWMatchRuleType::Survival);
 }
 
+void AAWGameMode::BeginRecoveryMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    BeginConfiguredMatch(EAWDifficulty::Normal, ArenaSize, Theme, true, EAWMatchRuleType::Recovery);
+}
+
+void AAWGameMode::BeginEfficiencyMatch(EAWArenaSize ArenaSize, EAWArenaTheme Theme)
+{
+    BeginConfiguredMatch(EAWDifficulty::Normal, ArenaSize, Theme, true, EAWMatchRuleType::Efficiency);
+}
+
 void AAWGameMode::BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize ArenaSize, EAWArenaTheme Theme,
                                        bool bSolo, EAWMatchRuleType RuleType)
 {
@@ -131,15 +141,15 @@ void AAWGameMode::BeginConfiguredMatch(EAWDifficulty Difficulty, EAWArenaSize Ar
             StartingAP0 = GetStartingActionPoints(Difficulty) * FMath::Clamp(Definition->PlayerAPPercent, 1, 100) / 100;
     const int32 StartingAP1 = Strategy.StartingAP(1, GetStartingActionPoints(Difficulty));
     // Try the deterministic arena generator again if the starting tile is isolated.
-    for (int32 Try = 0; !Strategy.PrepareArena(PersistentRoundState, Rules, StartingAP0) && Try < 16; ++Try)
+    for (int32 Try = 0; !Strategy.PrepareArena(PersistentRoundState, Rules, StartingAP0, MatchArenaSeed) && Try < 16; ++Try)
     {
         ArenaConfig.seed = ++MatchArenaSeed;
         ArenaGenerator.RunMatch(EmptyCommands, EmptyCommands, ArenaConfig);
         PersistentRoundState = ArenaGenerator.GetFinalState();
     }
-    if (RuleType == EAWMatchRuleType::Evacuation && Rules.ExtractionX == INDEX_NONE)
+    if ((RuleType == EAWMatchRuleType::Evacuation || RuleType == EAWMatchRuleType::Recovery) && Rules.ExtractionX == INDEX_NONE)
     {
-        UE_LOG(LogAutomataGame, Error, TEXT("No reachable extraction tile."));
+        UE_LOG(LogAutomataGame, Error, TEXT("No reachable objective tile."));
         return;
     }
 

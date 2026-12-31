@@ -73,13 +73,14 @@ Terminal results use reason-specific messages stored in `/Game/UI/Data/E_MatchRe
 
 - **Evacuation:** reach the extraction tile before running out of AP or health.
 - **Survival:** stay alive for five complete rounds against the existing AI. Running out of AP does not end the challenge; waiting remains available.
-- Recovery and Efficiency are menu previews.
+- **Recovery:** recover a seeded, reachable artifact before running out of AP or health.
+- **Efficiency:** defeat the opponent while conserving AP; an opponent running out of AP does not grant victory.
 
 ## Replays
 
 A replay stores the two command arrays, round starter, initial round state and effects, a 64-bit seed, arena theme, format version, ruleset hash and CRC-32. It does not store playback snapshots, transforms, animation, or video; playback re-simulates the commands from the recorded initial state.
 
-Each player's queue is limited to 256 commands. Replay format v12 preserves challenge round progress; v11 stores match rules and extraction coordinates, v10 preserves the visual theme, and v9 defaults to Industrial. The ruleset hash and checksum detect incompatible or corrupted data.
+Each player's queue is limited to 256 commands. Replay format v13 adds Recovery and Efficiency; v12 preserves challenge round progress; v11 stores match rules and extraction coordinates, v10 preserves the visual theme, and v9 defaults to Industrial. The ruleset hash and checksum detect incompatible or corrupted data.
 
 ## Architecture
 

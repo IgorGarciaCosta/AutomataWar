@@ -66,7 +66,9 @@ enum class EAWUIAction : uint8
     ReplayImport,
     OpenChallenges,
     StartEvacuation,
-    StartSurvival
+    StartSurvival,
+    StartRecovery,
+    StartEfficiency
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FAWUIActionEvent, EAWUIAction);

@@ -71,6 +71,8 @@ FText UAWMatchResultPopupWidget::FormatResultText(int32 WinnerSlot, int32 Viewer
                                                   EAWMatchEndReason EndReason, bool bUsePlayerLabels,
                                                   const UEnum *MessageEnum)
 {
+    if (EndReason == EAWMatchEndReason::Recovery)
+        return WinnerSlot == ViewerSlot ? INVTEXT("VICTORY // ARTIFACT RECOVERED") : INVTEXT("DEFEAT // ARTIFACT LOST");
     if (EndReason == EAWMatchEndReason::Survival)
         return WinnerSlot == ViewerSlot ? INVTEXT("VICTORY // SURVIVAL COMPLETE") : INVTEXT("DEFEAT // SURVIVOR ESCAPED");
     if (EndReason == EAWMatchEndReason::Extraction)

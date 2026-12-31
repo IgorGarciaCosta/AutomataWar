@@ -83,9 +83,9 @@ bool UAWWidgetBlueprintLibrary::AuthorChallenges(UWidgetBlueprint* MainMenu, UWi
     const TCHAR* Keys[] = {TEXT("Evacuation"), TEXT("Recovery"), TEXT("Survival"), TEXT("Efficiency")};
     const TCHAR* Titles[] = {TEXT("EVACUATION"), TEXT("RECOVERY"), TEXT("SURVIVAL"), TEXT("EFFICIENCY")};
     const TCHAR* Details[] = {TEXT("Reach the extraction tile before your turn limit expires."),
-        TEXT("Recover an artifact and return it to the designated base."),
+        TEXT("Retrieve the artifact before your AP runs out."),
         TEXT("Keep your unit operational for a set number of rounds."),
-        TEXT("Complete an objective using a limited action-point budget.")};
+        TEXT("Destroy the opponent while conserving your action points.")};
     const TCHAR* Tags[] = {TEXT("01 // EXTRACTION"), TEXT("02 // RETRIEVAL"), TEXT("03 // ENDURANCE"), TEXT("04 // OPTIMIZATION")};
     for (int32 Y = 0; Y < 2; ++Y)
     {

@@ -19,6 +19,10 @@ void UAWChallengeSelectionScreen::NativeConstruct()
     AW_BIND_SCREEN_BUTTON("ChallengeSurvivalButton", UAWChallengeSelectionScreen, OnSurvival);
     AW_BIND_SCREEN_BUTTON("ChallengeEfficiencyButton", UAWChallengeSelectionScreen, OnEfficiency);
     AW_BIND_SCREEN_BUTTON("ChallengeBackButton", UAWChallengeSelectionScreen, OnBack);
+    if (UTextBlock* Detail = Cast<UTextBlock>(GetWidgetFromName(TEXT("ChallengeRecoveryDetail"))))
+        Detail->SetText(INVTEXT("Retrieve the artifact before your AP runs out."));
+    if (UTextBlock* Detail = Cast<UTextBlock>(GetWidgetFromName(TEXT("ChallengeEfficiencyDetail"))))
+        Detail->SetText(INVTEXT("Destroy the opponent while conserving your action points."));
     SelectChallenge(SelectedChallenge);
 }
 
@@ -46,7 +50,7 @@ void UAWChallengeSelectionScreen::SelectChallenge(int32 Index)
 }
 
 void UAWChallengeSelectionScreen::OnEvacuation() { SelectChallenge(0); BroadcastAction(EAWUIAction::StartEvacuation); }
-void UAWChallengeSelectionScreen::OnRecovery() { SelectChallenge(1); }
+void UAWChallengeSelectionScreen::OnRecovery() { SelectChallenge(1); BroadcastAction(EAWUIAction::StartRecovery); }
 void UAWChallengeSelectionScreen::OnSurvival() { SelectChallenge(2); BroadcastAction(EAWUIAction::StartSurvival); }
-void UAWChallengeSelectionScreen::OnEfficiency() { SelectChallenge(3); }
+void UAWChallengeSelectionScreen::OnEfficiency() { SelectChallenge(3); BroadcastAction(EAWUIAction::StartEfficiency); }
 void UAWChallengeSelectionScreen::OnBack() { BroadcastAction(EAWUIAction::BackToMainMenu); }

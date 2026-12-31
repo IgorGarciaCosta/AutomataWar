@@ -144,3 +144,7 @@ The active arena themes use freely licensed CC0 floor textures and decorative pr
 ## CRT post-process
 
 `PP_Old_TV` and `PPI_Old_TV` from [ProceduralDrawingMaterialSamples](https://github.com/EmbarrassingMoment/ProceduralDrawingMaterialSamples) by EmbarrassingMoment, under the [MIT license](ArenaArt/CRT/LICENSE.txt). Details and source revision: [CRT asset notes](ArenaArt/CRT/README.md).
+
+## Recovery artifact
+
+ Mint [Sci-Fi Supply Crate](https://mint.gg/free-3d-models/sci-fi-supply-crate), CC0 1.0. Original GLB (19,014 triangles) downloaded from the official source; decimated in Blender to 608 triangles while preserving textures. Source SHA-256: 3DBC99D2E15C003F4F5AB37347911D71986846180B4A37C2D63B525DE1D4E7C6. Imported static mesh, material and three textures in Content/Art/Meshes/Recovery/SM_RecoveryArtifactLow.

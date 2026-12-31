@@ -6,6 +6,7 @@
 #include "AWArenaRenderer.h"
 #include "AWArenaSceneryComponent.h"
 #include "AWExtractionPresentationComponent.h"
+#include "AWRecoveryPresentationComponent.h"
 #include "AWAPItemSpawner.h"
 #include "AWCombatEffectsComponent.h"
 #include "AWIsometricCamera.h"
@@ -84,6 +85,7 @@ AAWArenaRenderer::AAWArenaRenderer()
     PlanProjection = CreateDefaultSubobject<UAWPlanProjectionComponent>(TEXT("PlanProjection"));
     Scenery = CreateDefaultSubobject<UAWArenaSceneryComponent>(TEXT("Scenery"));
     ExtractionPresentation = CreateDefaultSubobject<UAWExtractionPresentationComponent>(TEXT("ExtractionPresentation"));
+    RecoveryPresentation = CreateDefaultSubobject<UAWRecoveryPresentationComponent>(TEXT("RecoveryPresentation"));
 
     ObstacleClass = ATableObstacle::StaticClass();
 }
@@ -133,6 +135,10 @@ void AAWArenaRenderer::InitializeArena(const Automata::SimConfig &Config,
         Config.rules.ExtractionX >= 0 && Config.rules.ExtractionY >= 0)
         ExtractionPresentation->Configure(GridToWorld(Config.rules.ExtractionX, Config.rules.ExtractionY),
             ActiveStyle.Accent, FMath::Max(1800.f, FMath::Max(Config.gridWidth, Config.gridHeight) * AWVisualConfig::CellSize * 1.6f));
+    if (RecoveryPresentation && Config.rules.Type == EAWMatchRuleType::Recovery &&
+        Config.rules.ExtractionX >= 0 && Config.rules.ExtractionY >= 0)
+        RecoveryPresentation->Configure(GridToWorld(Config.rules.ExtractionX, Config.rules.ExtractionY),
+            ActiveStyle.Accent, Config.rules.ExtractionX, Config.rules.ExtractionY);
     for (TActorIterator<AAWIsometricCamera> It(GetWorld()); It; ++It)
     {
         It->FrameArena(Config.gridWidth, Config.gridHeight, AWVisualConfig::CellSize);
@@ -288,6 +294,8 @@ void AAWArenaRenderer::ResizeArenaPresentation(int32 Width, int32 Height)
 void AAWArenaRenderer::SetSnapshot(const Automata::StepSnapshot &Snapshot)
 {
     CombatEffects->SetSnapshot(Snapshot);
+    if (RecoveryPresentation)
+        RecoveryPresentation->SetCollected(Snapshot.robots[0].x, Snapshot.robots[0].y, Snapshot.robots[0].hp);
     ResolveTankActors();
     if (PlayerOneTank)
     {
@@ -367,6 +375,8 @@ void AAWArenaRenderer::ClearExtraction()
 {
     if (ExtractionPresentation)
         ExtractionPresentation->Clear();
+    if (RecoveryPresentation)
+        RecoveryPresentation->Clear();
 }
 
 void AAWArenaRenderer::ResetVisuals()

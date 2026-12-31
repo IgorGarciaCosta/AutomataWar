@@ -146,7 +146,7 @@ namespace Automata
             out.push_back(static_cast<uint8_t>(FMath::Clamp(data.rules.ExtractionY, 0, 255)));
         }
 
-        if (data.version >= ReplayVersion)
+        if (data.version >= SurvivalReplayVersion)
             out.push_back(static_cast<uint8_t>(FMath::Clamp(data.rules.RemainingRounds, 0, 255)));
 
         // CRC.
@@ -180,7 +180,7 @@ namespace Automata
 
         result.data.version = ReadU16(p);
         p += 2;
-        if (result.data.version != ReplayVersion && result.data.version != ChallengeReplayVersion && result.data.version != ThemeReplayVersion && result.data.version != LegacyReplayVersion)
+        if (result.data.version != ReplayVersion && result.data.version != SurvivalReplayVersion && result.data.version != ChallengeReplayVersion && result.data.version != ThemeReplayVersion && result.data.version != LegacyReplayVersion)
         {
             result.error = ReplayError::VersionMismatch;
             return result;
@@ -322,22 +322,22 @@ namespace Automata
             const uint8_t Mode = *p++;
             const int32 X = *p++, Y = *p++;
             remaining -= 3;
-            if (Mode > static_cast<uint8_t>(result.data.version >= ReplayVersion ? EAWMatchRuleType::Survival : EAWMatchRuleType::Evacuation) ||
-                (Mode == static_cast<uint8_t>(EAWMatchRuleType::Evacuation) &&
+            if (Mode > static_cast<uint8_t>(result.data.version >= ReplayVersion ? EAWMatchRuleType::Efficiency : result.data.version >= SurvivalReplayVersion ? EAWMatchRuleType::Survival : EAWMatchRuleType::Evacuation) ||
+                ((Mode == static_cast<uint8_t>(EAWMatchRuleType::Evacuation) || Mode == static_cast<uint8_t>(EAWMatchRuleType::Recovery)) &&
                     (X >= InitialState.gridWidth || Y >= InitialState.gridHeight)))
             {
                 result.error = ReplayError::InvalidState;
                 return result;
             }
             result.data.rules.Type = static_cast<EAWMatchRuleType>(Mode);
-            if (result.data.rules.Type == EAWMatchRuleType::Evacuation)
+            if (result.data.rules.Type == EAWMatchRuleType::Evacuation || result.data.rules.Type == EAWMatchRuleType::Recovery)
             {
                 result.data.rules.ExtractionX = X;
                 result.data.rules.ExtractionY = Y;
             }
         }
 
-        if (result.data.version >= ReplayVersion)
+        if (result.data.version >= SurvivalReplayVersion)
         {
             if (remaining < 5)
             {

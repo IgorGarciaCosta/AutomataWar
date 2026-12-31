@@ -66,7 +66,8 @@ enum class EAWMatchEndReason : uint8
     Health UMETA(DisplayName = "Health"),
     ActionPoints UMETA(DisplayName = "Action Points"),
     Extraction UMETA(DisplayName = "Extraction"),
-    Survival UMETA(DisplayName = "Survival")
+    Survival UMETA(DisplayName = "Survival"),
+    Recovery UMETA(DisplayName = "Recovery")
 };
 
 /** Explicit match policy, stored in simulation and replay inputs. */
@@ -75,7 +76,9 @@ enum class EAWMatchRuleType : uint8
 {
     Classic,
     Evacuation,
-    Survival
+    Survival,
+    Recovery,
+    Efficiency
 };
 
 USTRUCT(BlueprintType)
