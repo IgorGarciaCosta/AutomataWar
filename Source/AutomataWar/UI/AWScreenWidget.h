@@ -68,7 +68,8 @@ enum class EAWUIAction : uint8
     StartEvacuation,
     StartSurvival,
     StartRecovery,
-    StartEfficiency
+    StartEfficiency,
+    OpenOnlineMultiplayer
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FAWUIActionEvent, EAWUIAction);
@@ -90,7 +91,7 @@ protected:
     virtual bool UsesAuthoredStyle() const { return false; }
 };
 
-/** Main menu controls and LAN connection inputs. */
+/** Main menu navigation. */
 UCLASS(Blueprintable)
 class AUTOMATAWAR_API UAWMainMenuScreen : public UAWScreenWidget
 {
@@ -102,12 +103,6 @@ public:
     /** Restarts the main title's delayed typewriter animation. */
     void PlayTitleAnimation();
 
-    FString GetJoinIPAddress() const;
-    int32 GetSelectedSessionIndex() const;
-    void ResetSessions();
-    void AddSession(const FString &Label);
-    void SelectFirstSession();
-
 private:
     /** Open the dedicated single-player difficulty screen. */
     UFUNCTION()
@@ -117,13 +112,7 @@ private:
     UFUNCTION()
     void OnLocalMatch();
     UFUNCTION()
-    void OnHostLAN();
-    UFUNCTION()
-    void OnFindLAN();
-    UFUNCTION()
-    void OnJoinSession();
-    UFUNCTION()
-    void OnJoinIP();
+    void OnOpenOnlineMultiplayer();
     UFUNCTION()
     void OnOpenReplayBrowser();
     UFUNCTION()
@@ -132,13 +121,40 @@ private:
     void OnQuit();
 
     UPROPERTY(meta = (BindWidget))
+    TObjectPtr<UAWTypewriterTextBlock> MainTypewriterTitle;
+};
+
+/** LAN discovery and direct-IP controls, separate from the main menu. */
+UCLASS(Blueprintable)
+class AUTOMATAWAR_API UAWOnlineMultiplayerScreen : public UAWScreenWidget
+{
+    GENERATED_BODY()
+
+public:
+    virtual void NativeConstruct() override;
+    FString GetJoinIPAddress() const;
+    int32 GetSelectedSessionIndex() const;
+    void ResetSessions();
+    void AddSession(const FString &Label);
+    void SelectFirstSession();
+
+private:
+    UFUNCTION()
+    void OnHostLAN();
+    UFUNCTION()
+    void OnFindLAN();
+    UFUNCTION()
+    void OnJoinSession();
+    UFUNCTION()
+    void OnJoinIP();
+    UFUNCTION()
+    void OnBack();
+
+    UPROPERTY(meta = (BindWidget))
     TObjectPtr<UEditableTextBox> JoinIPField;
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UComboBoxString> SessionComboBox;
-
-    UPROPERTY(meta = (BindWidget))
-    TObjectPtr<UAWTypewriterTextBlock> MainTypewriterTitle;
 };
 
 /** Selects a challenge concept without changing the active match. */
@@ -161,17 +177,23 @@ private:
     UFUNCTION() void OnBack();
 };
 
-/** Difficulty selection for a new single-player match. */
+/** Starting AP and, in solo matches, opponent difficulty selection. */
 UCLASS(Blueprintable)
 class AUTOMATAWAR_API UAWDifficultyScreen : public UAWScreenWidget
 {
     GENERATED_BODY()
 
 public:
-    /** Bind difficulty and back buttons from the generated Widget Blueprint. */
+    /** Bind difficulty and back buttons from the authored Widget Blueprint. */
     virtual void NativeConstruct() override;
 
+    /** Update the copy whenever the shared screen is opened. */
+    void SetMatchMode(bool bSinglePlayer);
+
 private:
+    bool UsesAuthoredStyle() const override { return true; }
+    bool bSoloMatch = true;
+
     UFUNCTION()
     void OnEasy();
     UFUNCTION()

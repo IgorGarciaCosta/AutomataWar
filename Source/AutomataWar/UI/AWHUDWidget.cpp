@@ -21,7 +21,7 @@ void UAWHUDWidget::NativeConstruct()
 
     UAWScreenWidget *Screens[] = {
         MainMenuScreenWidget, DifficultyScreenWidget, ArenaSelectionScreenWidget, ReplayAutopsyScreenWidget,
-        ReplayBrowserScreenWidget, LanguageReferenceScreenWidget, ChallengeSelectionScreenWidget, MatchResultPopupWidget,
+        ReplayBrowserScreenWidget, LanguageReferenceScreenWidget, ChallengeSelectionScreenWidget, OnlineMultiplayerScreenWidget, MatchResultPopupWidget,
         MatchResultPopupWidgetPlayerTwo};
     for (UAWScreenWidget *Screen : Screens)
     {
@@ -64,7 +64,7 @@ void UAWHUDWidget::NativeDestruct()
 {
     UAWScreenWidget *Screens[] = {
         MainMenuScreenWidget, DifficultyScreenWidget, ArenaSelectionScreenWidget, ReplayAutopsyScreenWidget,
-        ReplayBrowserScreenWidget, LanguageReferenceScreenWidget, ChallengeSelectionScreenWidget, MatchResultPopupWidget,
+        ReplayBrowserScreenWidget, LanguageReferenceScreenWidget, ChallengeSelectionScreenWidget, OnlineMultiplayerScreenWidget, MatchResultPopupWidget,
         MatchResultPopupWidgetPlayerTwo};
     for (UAWScreenWidget *Screen : Screens)
     {

@@ -288,12 +288,12 @@ bool FPlanProjectionSteps::RunTest(const FString &Parameters)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHUDScreenCount, "AutomataWar.UI.HUD.ScreenCountIs7",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHUDScreenCount, "AutomataWar.UI.HUD.ScreenCountIs8",
                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 bool FHUDScreenCount::RunTest(const FString &Parameters)
 {
-    TestEqual(TEXT("EAWScreen count"), static_cast<int32>(EAWScreen::Challenges) + 1, 7);
+    TestEqual(TEXT("EAWScreen count"), static_cast<int32>(EAWScreen::OnlineMultiplayer) + 1, 8);
     return true;
 }
 

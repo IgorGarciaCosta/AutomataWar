@@ -11,11 +11,14 @@
 void UAWHUDWidget::ShowScreen(EAWScreen Screen)
 {
     CurrentScreen = Screen;
+    if (Screen == EAWScreen::Difficulty && DifficultyScreenWidget)
+        DifficultyScreenWidget->SetMatchMode(bSinglePlayer);
     switch (Screen)
     {
     case EAWScreen::MainMenu:
     case EAWScreen::Difficulty:
     case EAWScreen::Challenges:
+    case EAWScreen::OnlineMultiplayer:
     case EAWScreen::ArenaSelection:
         SetAudioContext(EAWAudioContext::Frontend);
         break;
@@ -95,6 +98,10 @@ void UAWHUDWidget::OnScreenAction(EAWUIAction Action)
         break;
     case EAWUIAction::LocalMatch:
         OnLocalMatch();
+        break;
+    case EAWUIAction::OpenOnlineMultiplayer:
+        ShowScreen(EAWScreen::OnlineMultiplayer);
+        SetStatus(TEXT("NETWORK LINK // LAN OR DIRECT IP"));
         break;
     case EAWUIAction::HostLAN:
         OnHostLAN();
@@ -239,8 +246,8 @@ void UAWHUDWidget::OnFindLAN()
 {
     if (UAWGameSubsystem *Sub = GetSubsystem())
     {
-        Sub->RefreshSessions();
         SetStatus(TEXT("Searching for LAN sessions..."));
+        Sub->RefreshSessions();
     }
 }
 
@@ -251,10 +258,10 @@ void UAWHUDWidget::OnSessionsRefreshed()
 
 void UAWHUDWidget::RefreshSessionList()
 {
-    if (!MainMenuScreenWidget)
+    if (!OnlineMultiplayerScreenWidget)
         return;
 
-    MainMenuScreenWidget->ResetSessions();
+    OnlineMultiplayerScreenWidget->ResetSessions();
     UAWGameSubsystem *Sub = GetSubsystem();
     if (!Sub)
         return;
@@ -264,17 +271,18 @@ void UAWHUDWidget::RefreshSessionList()
     {
         const FString Label = FString::Printf(TEXT("%s | %s | %d/%d | %d ms"), *Session.SessionName,
                                               *Session.HostName, Session.CurrentPlayers, Session.MaxPlayers, Session.PingMs);
-        MainMenuScreenWidget->AddSession(Label);
+        OnlineMultiplayerScreenWidget->AddSession(Label);
     }
-    if (Sessions.IsEmpty())
-        SetStatus(TEXT("No LAN sessions found."), true);
-    else
-        MainMenuScreenWidget->SelectFirstSession();
+    if (!Sessions.IsEmpty())
+        OnlineMultiplayerScreenWidget->SelectFirstSession();
+    if (GetCurrentScreen() == EAWScreen::OnlineMultiplayer)
+        SetStatus(Sessions.IsEmpty() ? TEXT("No LAN sessions found.") :
+            FString::Printf(TEXT("%d LAN session(s) found."), Sessions.Num()), Sessions.IsEmpty());
 }
 
 void UAWHUDWidget::OnJoinSelectedSession()
 {
-    const int32 SessionIndex = MainMenuScreenWidget ? MainMenuScreenWidget->GetSelectedSessionIndex() : INDEX_NONE;
+    const int32 SessionIndex = OnlineMultiplayerScreenWidget ? OnlineMultiplayerScreenWidget->GetSelectedSessionIndex() : INDEX_NONE;
     if (SessionIndex == INDEX_NONE)
     {
         SetStatus(TEXT("Select a LAN session first."), true);
@@ -290,7 +298,7 @@ void UAWHUDWidget::OnJoinSelectedSession()
 
 void UAWHUDWidget::OnJoinIP()
 {
-    const FString IP = MainMenuScreenWidget ? MainMenuScreenWidget->GetJoinIPAddress() : FString();
+    const FString IP = OnlineMultiplayerScreenWidget ? OnlineMultiplayerScreenWidget->GetJoinIPAddress() : FString();
     if (IP.IsEmpty())
     {
         SetStatus(TEXT("Enter an IP address."), true);

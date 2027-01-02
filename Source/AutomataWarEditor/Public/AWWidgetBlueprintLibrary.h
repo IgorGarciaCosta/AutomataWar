@@ -30,6 +30,12 @@ public:
     static bool AuthorArenaSelection(UWidgetBlueprint* Blueprint);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
+    static bool AuthorDifficultySelection(UWidgetBlueprint* Blueprint);
+
+    UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
+    static bool AuthorOnlineMultiplayer(UWidgetBlueprint* MainMenu, UWidgetBlueprint* Online, UWidgetBlueprint* HUD);
+
+    UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")
     static bool AuthorChallenges(UWidgetBlueprint* MainMenu, UWidgetBlueprint* Challenges, UWidgetBlueprint* HUD);
 
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|Editor")

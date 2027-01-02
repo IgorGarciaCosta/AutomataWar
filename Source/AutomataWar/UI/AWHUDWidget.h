@@ -19,6 +19,7 @@ class UAWDifficultyScreen;
 class UAWChallengeSelectionScreen;
 class UAWLanguageReferenceScreen;
 class UAWMainMenuScreen;
+class UAWOnlineMultiplayerScreen;
 class UAWMatchResultPopupWidget;
 class UAWReplayAutopsyScreen;
 class UAWReplayBrowserScreen;
@@ -29,7 +30,7 @@ class UWidgetSwitcher;
 enum class EAWAudioContext : uint8;
 enum class EAWUIAction : uint8;
 
-/** Seven stable screen indices owned by the HUD Widget Blueprint switcher. */
+/** Stable screen indices owned by the HUD Widget Blueprint switcher. */
 UENUM(BlueprintType)
 enum class EAWScreen : uint8
 {
@@ -39,7 +40,8 @@ enum class EAWScreen : uint8
     ReplayAutopsy,
     ReplayBrowser,
     LanguageReference,
-    Challenges
+    Challenges,
+    OnlineMultiplayer
 };
 
 /**
@@ -63,7 +65,7 @@ public:
         const FSlateRect &MyCullingRect, FSlateWindowElementList &OutDrawElements,
         int32 LayerId, const FWidgetStyle &InWidgetStyle, bool bParentEnabled) const override;
 
-    /** Select one of the seven stable HUD screens. */
+    /** Select one of the stable HUD screens. */
     UFUNCTION(BlueprintCallable, Category = "AutomataWar|UI")
     void ShowScreen(EAWScreen Screen);
 
@@ -223,6 +225,9 @@ private:
 
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UAWChallengeSelectionScreen> ChallengeSelectionScreenWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UAWOnlineMultiplayerScreen> OnlineMultiplayerScreenWidget;
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UAWMatchResultPopupWidget> MatchResultPopupWidget;

@@ -29,7 +29,21 @@ void UAWHUDWidget::RunCaptureMode()
 
     float ScreenshotDelay = 1.f;
     FParse::Value(FCommandLine::Get(), TEXT("AutomataCaptureDelay="), ScreenshotDelay);
-    if (CaptureMode.Equals(TEXT("Programming"), ESearchCase::IgnoreCase))
+    if (CaptureMode.Equals(TEXT("OnlineMultiplayer"), ESearchCase::IgnoreCase) ||
+        CaptureMode.Equals(TEXT("OnlineMultiplayerBack"), ESearchCase::IgnoreCase))
+    {
+        if (MainMenuScreenWidget)
+            if (UButton* Button = Cast<UButton>(MainMenuScreenWidget->GetWidgetFromName(TEXT("OnlineMultiplayerButton"))))
+                Button->OnClicked.Broadcast();
+        ensure(GetCurrentScreen() == EAWScreen::OnlineMultiplayer);
+        if (CaptureMode.Equals(TEXT("OnlineMultiplayerBack"), ESearchCase::IgnoreCase) && OnlineMultiplayerScreenWidget)
+        {
+            if (UButton* Button = Cast<UButton>(OnlineMultiplayerScreenWidget->GetWidgetFromName(TEXT("OnlineBackButton"))))
+                Button->OnClicked.Broadcast();
+            ensure(GetCurrentScreen() == EAWScreen::MainMenu);
+        }
+    }
+    else if (CaptureMode.Equals(TEXT("Programming"), ESearchCase::IgnoreCase))
     {
         StartLocalMatch();
     }
@@ -216,7 +230,10 @@ void UAWHUDWidget::RunCaptureMode()
     else if (CaptureMode.Equals(TEXT("LocalVersusArena"), ESearchCase::IgnoreCase))
     {
         OnLocalMatch();
-        OnDifficultySelected(EAWDifficulty::Normal);
+        if (DifficultyScreenWidget)
+            if (UButton* Button = Cast<UButton>(DifficultyScreenWidget->GetWidgetFromName(TEXT("DifficultyNormalButton"))))
+                Button->OnClicked.Broadcast();
+        ensure(GetCurrentScreen() == EAWScreen::ArenaSelection);
     }
     else if (CaptureMode.Equals(TEXT("ArenaSelection"), ESearchCase::IgnoreCase))
     {

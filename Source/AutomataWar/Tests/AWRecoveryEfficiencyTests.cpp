@@ -102,9 +102,9 @@ bool FRecoveryArena::RunTest(const FString&)
     }
     return true;
 }
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEfficiencyRules, "AutomataWar.Core.Challenges.Efficiency",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAWEfficiencyRulesTest, "AutomataWar.Core.Challenges.Efficiency",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-bool FEfficiencyRules::RunTest(const FString&)
+bool FAWEfficiencyRulesTest::RunTest(const FString&)
 {
     SimConfig C;
     C.gridWidth = C.gridHeight = 8;
